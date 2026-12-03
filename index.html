@@ -121,7 +121,10 @@ function drawMap(){
  const all=ring.concat(GEO.map(g=>[g.lon,g.lat]));
  const minLon=Math.min(...all.map(p=>p[0])),maxLon=Math.max(...all.map(p=>p[0]));
  const minLat=Math.min(...all.map(p=>p[1])),maxLat=Math.max(...all.map(p=>p[1]));
- const project=p=>({x:28+(p[0]-minLon)/(maxLon-minLon)*644,y:25+(maxLat-p[1])/(maxLat-minLat)*370});
+ const width=644,height=370,cosLat=Math.cos(((minLat+maxLat)/2)*Math.PI/180);
+ const geoWidth=(maxLon-minLon)*cosLat,geoHeight=maxLat-minLat,scale=Math.min(width/geoWidth,height/geoHeight);
+ const offsetX=28+(width-geoWidth*scale)/2,offsetY=25+(height-geoHeight*scale)/2;
+ const project=p=>({x:offsetX+(p[0]-minLon)*cosLat*scale,y:offsetY+(maxLat-p[1])*scale});
  const outline=ring.map((p,i)=>{const q=project(p);return (i?'L':'M')+q.x.toFixed(1)+' '+q.y.toFixed(1)}).join(' ')+' Z';
  const max=Math.max(1,...aggregates.map(x=>x.amount));
  const dots=aggregates.map(g=>{
