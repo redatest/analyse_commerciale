@@ -38,7 +38,7 @@ main{max-width:1440px;margin:auto;padding:22px}.toolbar,.panel,.kpi{background:v
 <section class="panel">
  <h2>Détail des communes <span class="sub">· agrégats et rapprochement</span></h2>
  <div class="filters"><input id="search" placeholder="Rechercher une commune…" autocomplete="off"><select id="communeFilter"><option value="">Toutes les communes</option></select><select id="sort"><option value="amount">Montant décroissant</option><option value="count">Nombre de créances</option><option value="name">Nom de commune</option></select><button class="btn" id="export">Exporter communes</button><button class="btn secondary" id="exportUnmatched">Exporter non rapprochés</button></div>
- <div class="tablewrap"><table><thead><tr><th>Code commune</th><th>Commune</th><th class="right">Débiteurs</th><th class="right">Créances</th><th class="right">Montant (DA)</th><th class="right">Part du total</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">En attente des fichiers sources.</td></tr></tbody></table></div>
+ <div class="tablewrap"><table><thead><tr><th>Code commune</th><th>Commune</th><th class="right">Débiteurs</th><th class="right">Créances</th><th class="right">Montant (DA)</th><th class="right">Part du rapproché</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">En attente des fichiers sources.</td></tr></tbody></table></div>
  <div class="foot" id="quality">Le rapprochement sera effectué à partir des codes, jamais du seul libellé.</div>
 </section>
 <p class="foot">Référentiel géographique : <a href="https://github.com/redatest/algeria-geo" target="_blank" rel="noopener">redatest/algeria-geo</a> · Wilaya 24 — Guelma. Les montants et identités restent dans la session locale du navigateur.</p>
@@ -142,7 +142,7 @@ $("exportUnmatched").addEventListener("click",()=>{
   const raw=cleanCode(r.ref).slice(0,4).padStart(4,"0"),code=mapCodes.get(raw)||(/^24(0[1-9]|[123][0-9])$/.test(raw)?raw:null);
   if(!code||!validCodes.has(code))lines.push([r.client,r.name,r.ref,r.address||"",r.amount,r.claims,r.ref?"Code agence absent du référentiel":"Référence Lieux vide"]);
  }
- const csv="\\uFEFF"+lines.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\\r\\n");
+ const csv="\uFEFF"+lines.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="creances_non_rapprochees.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
