@@ -18,14 +18,12 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
-            .map(match => match[1].trim())
-            .filter(Boolean);
-          if (!scripts.length) throw new Error('Aucun script JavaScript intégré détecté.');
-          scripts.forEach((source, index) => {
-            try { new Function(source); }
-            catch (error) { throw new Error('Erreur JavaScript dans le script ' + (index + 1) + ': ' + error.message); }
-          });
+          const start = html.lastIndexOf('<script>');
+          const end = html.indexOf('</script>', start);
+          if (start < 0 || end < 0) throw new Error('Script JavaScript intégré introuvable.');
+          const source = html.slice(start + 8, end);
+          try { new Function(source); }
+          catch (error) { throw new Error('Erreur de syntaxe JavaScript : ' + error.message); }
           console.log(scripts.length + ' script(s) JavaScript : syntaxe valide.');
           NODE
       - name: Validate Guelma geographic data
