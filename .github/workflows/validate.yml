@@ -88,26 +88,33 @@ jobs:
             if (i >= 0) return i;
             return normalized.findIndex(x => t.some(y => x.includes(y)) && !ex.some(e => x.includes(e)));
           };
-          const agency = findCol(['code agence','code agence source','code lieu','code localite','code localité','code commune agence']);
-          const commune = findCol(['code commune geographique','code commune géographique','code commune','code geographique commune','code géographique commune'], ['agence']);
-          const label = findCol(['libelle commune','libelle','nom commune']);
-          if (agency < 0 || commune < 0 || agency === commune) {
-            throw new Error('Colonnes agence/commune non détectées. En-têtes : ' + headers.join(' | '));
+          const codeIndex = findCol(['code commune'], ['agence']);
+          const labelIndex = findCol(['libelle','libellé','nom commune'], ['code','agence']);
+          if (codeIndex < 0 || labelIndex < 0 || codeIndex === labelIndex) {
+            throw new Error('Colonnes CODE COMMUNE / LIBELLE absentes. En-têtes : ' + headers.join(' | '));
           }
-          const mappings = new Map();
-          for (const row of rows.slice(1)) {
-            const a = String(row[agency] ?? '').trim().replace(/\.0$/, '').replace(/[^0-9]/g, '');
-            const c = String(row[commune] ?? '').trim().replace(/\.0$/, '').replace(/[^0-9]/g, '');
-            if (a && c) mappings.set(a.padStart(4, '0'), c.padStart(4, '0'));
-          }
-          if (!mappings.size) throw new Error('Aucune correspondance valide dans le classeur.');
           const geo = JSON.parse(fs.readFileSync('guelma-geo.json', 'utf8'));
-          const valid = new Set(geo.communes.map(x => x.code));
-          const invalid = [...mappings.values()].filter(code => !valid.has(code));
-          console.log('Classeur lu : ' + mappings.size + ' codes agence associés à ' + new Set(mappings.values()).size + ' codes commune.');
+          const byName = new Map(geo.communes.map(item => [norm(item.name), item.code]));
+          const aliases = {
+            nechmay1:'2402', insandal:'2407', ainsandal:'2407',
+            ouedfragha:'2406', bordjsabath:'2421', hammamnbail:'2422',
+            benimezineancien:'2416', elfedjoudjancien:'2420',
+            boumahraancien:'2431', bouchegoufinden:'2425'
+          };
+          const mappings = new Map();
+          let ignored = 0;
+          for (const row of rows.slice(1)) {
+            const sourceCode = String(row[codeIndex] ?? '').trim().replace(/\.0$/, '').replace(/[^0-9]/g, '').padStart(5, '0');
+            const label = norm(row[labelIndex]);
+            const target = byName.get(label) || aliases[label];
+            if (sourceCode !== '00000' && target && byName.has(norm(geo.communes.find(item => item.code === target)?.name || ''))) mappings.set(sourceCode, target);
+            else ignored++;
+          }
+          if (mappings.size < 20) throw new Error('Trop peu de codes commune rapprochés : ' + mappings.size);
+          const invalid = [...mappings.values()].filter(code => !geo.communes.some(item => item.code === code));
+          if (invalid.length) throw new Error('Codes GeoJSON invalides : ' + JSON.stringify(invalid));
+          console.log('Classeur valide : ' + mappings.size + ' codes commune source rapprochés à ' + new Set(mappings.values()).size + ' communes Guelma ; ' + ignored + ' lignes ignorées.');
           console.log('En-têtes du classeur : ' + headers.join(' | '));
-          console.log('Lignes du classeur : ' + JSON.stringify(rows.slice(1).map(row => [row[agency], row[commune], label >= 0 ? row[label] : '']).slice(0, 30)));
-          console.log('Codes commune absents du GeoJSON : ' + JSON.stringify([...new Set(invalid)]));
           NODE
       - name: Validate Guelma geographic data
         run: |
