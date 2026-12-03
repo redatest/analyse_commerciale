@@ -70,6 +70,7 @@ function parsePortfolio(text){
  records=rows.slice(1).filter(r=>r.some(v=>String(v??"").trim())).map(r=>({
   client:ci>=0?String(r[ci]??"").trim():"",
   name:ni>=0?String(r[ni]??"").trim():"",
+  address:di>=0?String(r[di]??"").trim():"",
   ref:String(r[ri]??"").trim(),
   amount:num(r[ai]),
   claims:qi>=0&&String(r[qi]??"").trim()?num(r[qi]):1
