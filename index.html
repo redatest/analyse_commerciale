@@ -56,7 +56,7 @@ main{max-width:1480px;margin:auto;padding:27px 24px}.toolbar,.panel,.kpi{backgro
 </main>
 <script>
 let GEO=[];let GEO_GEOMETRY=null;let COMMUNE_FEATURES=[];
-let records=[],mappingRows=[],mappingHeaders=[],mapCodes=new Map(),mapAgencies=new Map(),communeAgencies=new Map(),aggregates=[],agencyAggregates=[],totalAmount=0,portfolioTotal=0,unmatchedAmount=0,unmatchedRows=0,matchedClaims=0,selected="",selectedAgency="";
+let records=[],mappingRows=[],mappingHeaders=[],mapCodes=new Map(),mapAgencies=new Map(),communeAgencies=new Map(),aggregates=[],agencyAggregates=[],totalAmount=0,portfolioTotal=0,unmatchedAmount=0,unmatchedRows=0,matchedClaims=0,selected="",selectedMapCommune="",selectedAgency="";
 const agencyNames={"121":"Guelma","123":"Oued-Zenati","125":"Bouchegouf","127":"Héliopolis","129":"Maouna"};
 const agencyLabel=code=>agencyNames[String(code)]||("Agence "+String(code));
 const agencyDisplay=code=>agencyLabel(code)+" ("+String(code)+")";
@@ -226,10 +226,10 @@ function renderCreditorRows(target,scope,code,order="desc",claimsOrder=""){
  $(target).innerHTML=rows.map((x,i)=>'<tr><td><span class="rank">'+(i+1)+'</span></td><td>'+escapeHtml(x.client)+'</td><td class="creditor-name" title="'+escapeHtml(x.name)+'">'+escapeHtml(x.name)+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">Aucun créancier rapproché pour cette sélection.</td></tr>';
 }
 function renderSelectedCommune(){
- const host=$("communeDetail"),g=aggregates.find(x=>x.code===selected);
- if(!selected||!g){$("communeDetailTitle").textContent="Détail de la commune sélectionnée";host.innerHTML='<div class="empty">Cliquez sur une commune de la carte des secteurs d’agence pour afficher ses indicateurs et ses 20 principaux créanciers.</div>';return}
+ const host=$("communeDetail"),g=aggregates.find(x=>x.code===selectedMapCommune);
+ if(!selectedMapCommune||!g){$("communeDetailTitle").textContent="Détail de la commune sélectionnée";host.innerHTML='<div class="empty">Cliquez sur une commune de la carte des secteurs d’agence pour afficher ses indicateurs et ses 20 principaux créanciers.</div>';return}
  $("communeDetailTitle").textContent="Détail — "+g.name;
- const rows=aggregateCreditors("commune",selected).sort((a,b)=>b.amount-a.amount).slice(0,20);
+ const rows=aggregateCreditors("commune",selectedMapCommune).sort((a,b)=>b.amount-a.amount).slice(0,20);
  host.innerHTML='<div class="commune-kpis"><div class="commune-kpi"><span>Montant total des créances</span><strong>'+money(g.amount)+' DA</strong></div><div class="commune-kpi"><span>Nombre total de créances</span><strong>'+fmt(g.claims)+'</strong></div></div><div class="commune-top-title">Top 20 des créanciers · montant décroissant</div><div class="commune-creditors"><table><thead><tr><th>#</th><th>N° client</th><th>Créancier</th><th class="right">Créances</th><th class="right">Montant (DA)</th></tr></thead><tbody>'+(rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(x.client)+'</td><td class="creditor-name" title="'+escapeHtml(x.name)+'">'+escapeHtml(x.name)+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">Aucun créancier rapproché.</td></tr>')+'</tbody></table></div>';
 }
 function render(){
@@ -301,7 +301,7 @@ function drawMap(targetId="map",mode="agency"){
  svg.querySelectorAll(".commune-shape,.dot").forEach(el=>{
   const g=aggregates.find(x=>x.code===el.dataset.code)||{...(GEO.find(x=>x.code===el.dataset.code)||{}),amount:0,claims:0,clients:0,lines:0};
   el.addEventListener("pointerenter",e=>showMapTooltip(g,e));el.addEventListener("pointermove",e=>showMapTooltip(g,e));el.addEventListener("pointerleave",hideMapTooltip);
-  el.addEventListener("click",()=>{selected=selected===el.dataset.code?"":el.dataset.code;$("communeFilter").value=selected;$("topCommuneFilter").value=selected||$("topCommuneFilter").value;render()});
+  el.addEventListener("click",()=>{selected=selected===el.dataset.code?"":el.dataset.code;if(targetId==="map")selectedMapCommune=selected;$("communeFilter").value=selected;$("topCommuneFilter").value=selected||$("topCommuneFilter").value;render()});
  });
 }
 $("topAgencyFilter").addEventListener("change",e=>renderCreditorRows("topAgencyRows","agency",e.target.value,$("topAgencySort").value,$("topAgencyClaimsSort").value));
