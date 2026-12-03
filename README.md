@@ -9,7 +9,7 @@ Application statique d'analyse des créances par commune. Les fichiers sélectio
 3. Charger **code commune agence guelma.xlsx** dans le second champ.
 4. Contrôler le nombre de lignes sans correspondance affiché sous le tableau.
 
-Le rapprochement utilise les quatre premiers chiffres de **Référence Lieux** comme code agence, puis la table de correspondance pour retrouver le code commune géographique du référentiel Guelma (wilaya 24). Les lignes sans référence ou sans code de correspondance sont conservées dans le diagnostic des non-rapprochés, au lieu d'être supprimées silencieusement. Si les en-têtes du classeur diffèrent des intitulés usuels « code agence » et « code commune », l'application signale les colonnes détectées plutôt que d'effectuer une jointure incertaine.
+Le rapprochement utilise les cinq premiers chiffres de **Référence Lieux** comme code commune source. Ce code est rapproché de la colonne **CODE COMMUNE** du classeur, puis le libellé **LIBELLE** est associé au nom de la commune du référentiel GeoJSON (wilaya 24). La colonne **CODE AGENCE** n'est pas utilisée comme clé : une agence peut couvrir plusieurs communes. Les lignes sans référence ou sans code de correspondance sont conservées dans le diagnostic des non-rapprochés, au lieu d'être supprimées silencieusement. Le classeur doit exposer les colonnes `CODE COMMUNE` et `LIBELLE`. Les libellés hors des 34 communes de Guelma sont exclus du rapprochement et signalés dans le contrôle qualité.
 
 ## Structure du portefeuille CSV
 
@@ -19,7 +19,7 @@ Le fichier de référence **PorteFeuilles(2).csv** utilise les colonnes suivante
 |---|---|
 | `Numero Client` | Identifiant du débiteur |
 | `Intitulé Client` | Nom ou raison sociale |
-| `Référence Lieux` | Code utilisé pour retrouver le code agence |
+| `Référence Lieux` | Les cinq premiers chiffres identifient le code commune source |
 | `Adresse lieux` | Adresse conservée pour le diagnostic des anomalies |
 | `Nombre Creance` | Nombre de créances déclaré sur la ligne |
 | `Montant (en DA)` | Montant de la ligne en dinars |
