@@ -160,7 +160,7 @@ function refresh(){
  $("debtors").textContent=fmt(matchedClients.size);$("claims").textContent=fmt(claimsTotal);
  $("claimsSub").textContent=fmt(matchedClaims)+" rapprochées · "+fmt(unmatchedClaims)+" non rapprochées";
  $("average").textContent=money(matchedClients.size?totalAmount/matchedClients.size:0);
- $("quality").textContent=records.length+" lignes lues · "+(records.length-unmatchedRows)+" rapprochées · "+unmatchedRows+" non rapprochées · "+money(totalAmount)+" ventilés sur "+money(portfolioTotal)+". "+mapCodes.size+" codes commune du classeur chargés.";
+ $("quality").textContent=records.length+" lignes lues · "+(records.length-unmatchedRows)+" rapprochées · "+unmatchedRows+" non rapprochées · "+money(totalAmount)+" ventilés sur "+money(portfolioTotal)+". "+mapCodes.size+" codes commune · "+mapAgencies.size+" codes agence · "+new Set(mapAgencies.values()).size+" agences chargés.";
  render();
 }
 function getVisibleAggregates(){let data=[...aggregates].filter(x=>(!selected||x.code===selected)&&(!selectedAgency||(communeAgencies.get(x.code)?.has(selectedAgency))));let term=norm($("search").value);if(term)data=data.filter(x=>norm(x.name).includes(term)||x.code.includes(term));let sort=$("sort").value;data.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="count"?b.claims-a.claims:b.amount-a.amount);return data}
@@ -195,7 +195,7 @@ function drawMap(){
  svg.querySelectorAll(".dot").forEach(el=>el.addEventListener("click",()=>{selected=selected===el.dataset.code?"":el.dataset.code;$("communeFilter").value=selected;render()}));
 }
 $("portfolio").addEventListener("change",async e=>{try{let f=e.target.files[0];if(f){parsePortfolio(await f.text());$("status").textContent="Portefeuille chargé."}}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
-$("mapping").addEventListener("change",async e=>{try{let r=await parseMapping(e.target.files[0]);$("status").textContent=r.waiting?"Classeur lu ; attente du référentiel géographique.":r.count+" codes commune rapprochés · "+r.ignored+" libellés hors référentiel.";if(records.length)refresh()}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
+$("mapping").addEventListener("change",async e=>{try{let r=await parseMapping(e.target.files[0]);$("status").textContent=r.waiting?"Classeur lu ; attente du référentiel géographique.":r.count+" codes commune · "+r.agencies+" agences · "+r.ignored+" lignes hors référentiel.";if(records.length)refresh()}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
 $("search").addEventListener("input",render);$("sort").addEventListener("change",render);$("communeFilter").addEventListener("change",e=>{selected=e.target.value;render()});$("agencyFilter").addEventListener("change",e=>{selectedAgency=e.target.value;render()});
 $("exportUnmatched").addEventListener("click",()=>{
  const lines=[["Numero Client","Intitulé Client","Référence Lieux","Adresse lieux","Montant DA","Nombre Creance","Diagnostic"]];
