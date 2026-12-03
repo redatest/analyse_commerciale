@@ -49,7 +49,12 @@ let records=[],mapCodes=new Map(),aggregates=[],totalAmount=0,portfolioTotal=0,u
 const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:2}),money=n=>fmt(n)+" DA";
 function parseCSV(s){s=s.replace(/^\uFEFF/,"");let out=[],row=[],v="",q=false;for(let i=0;i<s.length;i++){let c=s[i];if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}else if((c===','||c===';'||c==='\t')&&!q){row.push(v);v=""}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))out.push(row);row=[];v=""}else v+=c}row.push(v);if(row.some(x=>x.trim()))out.push(row);return out}
 function norm(s){return String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9ء-ي]/g,"")}
-function num(s){let t=String(s??"").replace(/\s/g,"").replace(/[^0-9,.-]/g,"");if(t.includes(",")&&!t.includes("."))t=t.replace(",",".");else t=t.replace(/,/g,"");return Number(t)||0}
+function num(s){
+ let t=String(s??"").replace(/\s/g,"").replace(/[^0-9,.-]/g,"");
+ if(t.includes(",")&&t.includes(".")){if(t.lastIndexOf(",")>t.lastIndexOf("."))t=t.replace(/\./g,"").replace(",",".");else t=t.replace(/,/g,"")}
+ else if(t.includes(",")){const p=t.split(",");if(p.length>2||p[p.length-1].length===3)t=t.replace(/,/g,"");else t=t.replace(",",".")}
+ return Number(t)||0;
+}
 function findCol(headers,terms,exclude=[]){
  const n=headers.map(x=>norm(x)),t=terms.map(norm),ex=exclude.map(norm);
  let i=n.findIndex(x=>t.includes(x)&&!ex.some(e=>x.includes(e)));
