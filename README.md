@@ -11,6 +11,21 @@ Application statique d'analyse des créances par commune. Les données du portef
 
 Le rapprochement utilise les quatre premiers chiffres de **Référence Lieux** comme code agence, puis la table de correspondance pour retrouver le code commune géographique du référentiel Guelma (wilaya 24). Les lignes sans référence ou sans code de correspondance sont conservées dans le diagnostic des non-rapprochés, au lieu d'être supprimées silencieusement. Si les en-têtes du classeur diffèrent des intitulés usuels « code agence » et « code commune », l'application signale les colonnes détectées plutôt que d'effectuer une jointure incertaine.
 
+## Structure du portefeuille CSV
+
+Le fichier de référence **PorteFeuilles(2).csv** utilise les colonnes suivantes :
+
+| Champ | Utilisation |
+|---|---|
+| `Numero Client` | Identifiant du débiteur |
+| `Intitulé Client` | Nom ou raison sociale |
+| `Référence Lieux` | Code utilisé pour retrouver le code agence |
+| `Adresse lieux` | Adresse conservée pour le diagnostic des anomalies |
+| `Nombre Creance` | Nombre de créances déclaré sur la ligne |
+| `Montant (en DA)` | Montant de la ligne en dinars |
+
+Le lecteur interprète les champs CSV entre guillemets et accepte les formats décimaux avec point ou virgule.
+
 ## Fonctions
 
 - Indicateurs distincts : montant total du CSV, montant rapproché, montant non rapproché, débiteurs rapprochés, nombre de créances et montant moyen par débiteur rapproché.
