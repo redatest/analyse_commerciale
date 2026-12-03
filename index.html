@@ -188,9 +188,9 @@ $("demo").addEventListener("click",()=>{records=[];mapCodes.clear();let demo=[["
 drawMap();
 fetch("./guelma-geo.json").then(r=>{if(!r.ok)throw Error("référentiel géographique absent");return r.json()}).then(data=>{
  GEO=data.communes.map(x=>({code:x.code,name:x.name,lat:x.lat,lon:x.lon}));
- GEO_GEOMETRY=data.geometry;
+ GEO_GEOMETRY=data.geometry;\n const mappingResult=mappingRows.length?buildMapping():null;
  if(records.length)refresh();else drawMap();
- $("status").textContent="Référentiel Guelma chargé : "+GEO.length+" communes.";
+ $("status").textContent=mappingResult?mappingResult.count+" codes commune rapprochés · "+mappingResult.ignored+" libellés hors référentiel.":"Référentiel Guelma chargé : "+GEO.length+" communes.";
 }).catch(err=>{$("status").textContent="Erreur référentiel géographique : "+err.message;});
 fetch("./code%20commune%20agence%20guelma.xlsx").then(r=>{if(!r.ok)throw Error("mapping absent");return r.blob()}).then(b=>parseMapping(new File([b],"code commune agence guelma.xlsx"))).then(r=>{$("status").textContent=r.waiting?"Classeur lu ; attente du référentiel géographique.":r.count+" codes commune rapprochés · "+r.ignored+" libellés hors référentiel.";if(records.length)refresh()}).catch(()=>{});
 </script>
