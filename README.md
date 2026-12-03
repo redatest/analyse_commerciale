@@ -29,10 +29,14 @@ Le lecteur interprète les champs CSV entre guillemets et accepte les formats d�
 ## Fonctions
 
 - Indicateurs distincts : montant total du CSV, montant rapproché, montant non rapproché, débiteurs rapprochés, nombre de créances et montant moyen par débiteur rapproché.
-- Agrégation communale : nombre de clients, créances, montant et part du total.
+- Agrégation communale : nombre de clients, créances, montant et part du montant rapproché.
 - Carte géographique de la wilaya 24 : contour réel extrait du GeoJSON de `redatest/algeria-geo`, avec les 34 communes positionnées à partir de leurs coordonnées de référence. Les cercles sont proportionnels au montant des créances.
 - Classement des dix communes les plus importantes.
 - Recherche, tri, filtre par commune et export CSV des agrégats.
+
+## Contrôle du jeu de référence
+
+La validation automatique actuelle confirme 84 520 lignes CSV, 38 codes commune source rapprochés vers les 34 communes de Guelma, et un taux de rapprochement de 100 % sur le fichier de référence et le classeur fournis. Trois lignes du classeur ne correspondent pas au référentiel des 34 communes et sont écartées.
 
 ## Confidentialité et limites
 
