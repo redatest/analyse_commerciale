@@ -55,7 +55,20 @@ jobs:
           const missing = required.filter(field => !headers.includes(field));
           if (missing.length) throw new Error('Colonnes CSV absentes : ' + missing.join(', '));
           if (rows.length < 2) throw new Error('Le CSV ne contient aucune ligne de données.');
+          const refIndex = headers.indexOf(normalize('Référence Lieux'));
+          const clientIndex = headers.indexOf(normalize('Numero Client'));
+          const prefixes = {};
+          for (const record of rows.slice(1)) {
+            const ref = String(record[refIndex] ?? '').replace(/[^0-9]/g, '');
+            for (let pos = 0; pos <= Math.max(0, ref.length - 4); pos++) {
+              const code = ref.slice(pos, pos + 4);
+              prefixes[pos] ??= {};
+              prefixes[pos][code] = (prefixes[pos][code] || 0) + 1;
+            }
+          }
           console.log('CSV de référence valide : ' + (rows.length - 1) + ' lignes, 6 colonnes attendues.');
+          console.log('Préfixes de référence : ' + JSON.stringify(Object.fromEntries(Object.entries(prefixes).map(([pos, values]) => [pos, Object.entries(values).sort((a,b)=>b[1]-a[1]).slice(0,8)]))));
+          console.log('Préfixes de numéro client : ' + JSON.stringify([...new Set(rows.slice(1).map(r=>String(r[clientIndex]??'').slice(0,4)))].slice(0,20)));
           NODE
       - name: Validate commune mapping workbook
         run: |
@@ -77,6 +90,7 @@ jobs:
           };
           const agency = findCol(['code agence','code agence source','code lieu','code localite','code localité','code commune agence']);
           const commune = findCol(['code commune geographique','code commune géographique','code commune','code geographique commune','code géographique commune'], ['agence']);
+          const label = findCol(['libelle commune','libelle','nom commune']);
           if (agency < 0 || commune < 0 || agency === commune) {
             throw new Error('Colonnes agence/commune non détectées. En-têtes : ' + headers.join(' | '));
           }
@@ -92,7 +106,7 @@ jobs:
           const invalid = [...mappings.values()].filter(code => !valid.has(code));
           console.log('Classeur lu : ' + mappings.size + ' codes agence associés à ' + new Set(mappings.values()).size + ' codes commune.');
           console.log('En-têtes du classeur : ' + headers.join(' | '));
-          console.log('Exemples de correspondances : ' + JSON.stringify([...mappings.entries()].slice(0, 12)));
+          console.log('Lignes du classeur : ' + JSON.stringify(rows.slice(1).map(row => [row[agency], row[commune], label >= 0 ? row[label] : '']).slice(0, 30)));
           console.log('Codes commune absents du GeoJSON : ' + JSON.stringify([...new Set(invalid)]));
           NODE
       - name: Validate Guelma geographic data
