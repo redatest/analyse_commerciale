@@ -31,7 +31,7 @@ Le lecteur interprète les champs CSV entre guillemets et accepte les formats d�
 - Indicateurs distincts : montant total du CSV, montant rapproché, montant non rapproché, débiteurs rapprochés, nombre de créances et montant moyen par débiteur rapproché.
 - Agrégation communale : nombre de débiteurs, créances, montant et part du montant rapproché.
 - Agrégation par agence (`CODE AGENCE`) : montant, nombre de créances, débiteurs distincts, communes couvertes et part du portefeuille.
-- Carte de Guelma avec couleurs distinctes par agence, taille des cercles proportionnelle au montant, légende et filtre agence.
+- Carte de Guelma agrandie sur toute la largeur, avec les 34 polygones des communes, frontières visibles, couleurs distinctes par agence, cercles proportionnels au montant, légende et filtre agence.
 - Classements des dix communes et des dix agences par montant.
 - Recherche, tri, filtre par commune ou agence, et exports CSV séparés pour les agrégats communaux et ceux des agences.
 
@@ -46,7 +46,7 @@ La validation automatique confirme 84 520 lignes CSV, 38 codes commune source ra
 - La bibliothèque SheetJS est chargée depuis jsDelivr pour lire le classeur Excel ; une connexion Internet est donc nécessaire pour cette lecture.
 - Les montants non rapprochés sont isolés : ils ne sont pas intégrés aux agrégats communaux, mais restent inclus dans le total du portefeuille. Le contrôle qualité indique les lignes rapprochées/non rapprochées et les montants correspondants.
 - Deux exports sont disponibles : les agrégats communaux (en respectant les filtres actifs) et le détail des créances non rapprochées, avec leurs références et adresses pour faciliter le contrôle.
-- Le fichier `guelma-geo.json` embarque uniquement le polygone de la wilaya 24 et les 34 points communaux extraits de [redatest/algeria-geo](https://github.com/redatest/algeria-geo). Il permet d'afficher la carte sans requête externe au chargement. Les frontières polygonales des communes ne sont pas disponibles dans ce fichier : la carte colore donc les marqueurs/secteurs communaux selon leur agence, pas des surfaces administratives réelles. Si une commune est associée à plusieurs agences, elle est indiquée comme multi-agences.
+- Le fichier `guelma-geo.json` fournit le contour de la wilaya 24 et les coordonnées des 34 communes depuis [redatest/algeria-geo](https://github.com/redatest/algeria-geo). Le fichier `guelma-communes.geojson` contient les 34 limites polygonales communales extraites de [dz-geodata](https://github.com/AbdeldjalilChougui/dz-geodata), dérivé d'OpenStreetMap et distribué sous licence ODbL. Les polygones sont colorés par agence ; si une commune est associée à plusieurs agences, elle est indiquée en gris.
 
 ## Publication
 
