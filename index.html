@@ -219,7 +219,7 @@ function aggregateCreditors(scope,scopeCode){
   item.amount+=r.amount;item.claims+=r.claims;item.lines++;if(!item.name&&r.name)item.name=r.name;
   grouped.set(identity,item);
  }
- return [...grouped.values()].sort((a,b)=>b.amount-a.amount).slice(0,50);
+ return [...grouped.values()];
 }
 function renderCreditorRows(target,scope,code,order="desc",claimsOrder=""){
  const rows=aggregateCreditors(scope,code).sort((a,b)=>claimsOrder?(claimsOrder==="asc"?a.claims-b.claims:b.claims-a.claims)||(order==="asc"?a.amount-b.amount:b.amount-a.amount):(order==="asc"?a.amount-b.amount:b.amount-a.amount)).slice(0,50);
@@ -230,7 +230,9 @@ function renderSelectedCommune(){
  if(!selectedMapCommune||!g){$("communeDetailTitle").textContent="Détail de la commune sélectionnée";host.innerHTML='<div class="empty">Cliquez sur une commune de la carte des secteurs d’agence pour afficher ses indicateurs et ses 20 principaux créanciers.</div>';return}
  $("communeDetailTitle").textContent="Détail — "+g.name;
  const rows=aggregateCreditors("commune",selectedMapCommune).sort((a,b)=>b.amount-a.amount).slice(0,20);
- host.innerHTML='<div class="commune-kpis"><div class="commune-kpi"><span>Montant total des créances</span><strong>'+money(g.amount)+' DA</strong></div><div class="commune-kpi"><span>Nombre total de créances</span><strong>'+fmt(g.claims)+'</strong></div></div><div class="commune-top-title">Top 20 des créanciers · montant décroissant</div><div class="commune-creditors"><table><thead><tr><th>#</th><th>N° client</th><th>Créancier</th><th class="right">Créances</th><th class="right">Montant (DA)</th></tr></thead><tbody>'+(rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(x.client)+'</td><td class="creditor-name" title="'+escapeHtml(x.name)+'">'+escapeHtml(x.name)+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">Aucun créancier rapproché.</td></tr>')+'</tbody></table></div>';
+ const claimsRows=aggregateCreditors("commune",selectedMapCommune).sort((a,b)=>b.claims-a.claims||b.amount-a.amount).slice(0,20);
+ const renderDetailTable=items=>(items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(x.client)+'</td><td class="creditor-name" title="'+escapeHtml(x.name)+'">'+escapeHtml(x.name)+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">Aucun créancier rapproché.</td></tr>');
+ host.innerHTML='<div class="commune-kpis"><div class="commune-kpi"><span>Montant total des créances</span><strong>'+money(g.amount)+' DA</strong></div><div class="commune-kpi"><span>Nombre total de créances</span><strong>'+fmt(g.claims)+'</strong></div></div><div class="commune-top-title">Top 20 des créanciers · montant décroissant</div><div class="commune-creditors"><table><thead><tr><th>#</th><th>N° client</th><th>Créancier</th><th class="right">Créances</th><th class="right">Montant (DA)</th></tr></thead><tbody>'+renderDetailTable(rows)+'</tbody></table></div><div class="commune-top-title">Top 20 des créanciers · nombre de créances décroissant</div><div class="commune-creditors"><table><thead><tr><th>#</th><th>N° client</th><th>Créancier</th><th class="right">Créances</th><th class="right">Montant (DA)</th></tr></thead><tbody>'+renderDetailTable(claimsRows)+'</tbody></table></div>';
 }
 function render(){
  let data=getVisibleAggregates();
