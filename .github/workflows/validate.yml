@@ -152,6 +152,6 @@ jobs:
           const geo = JSON.parse(fs.readFileSync('guelma-geo.json', 'utf8'));
           if (geo.wilaya?.code !== '24') throw new Error('Le référentiel ne cible pas la wilaya 24.');
           if (!Array.isArray(geo.communes) || geo.communes.length !== 34) throw new Error('Le référentiel doit contenir 34 communes.');
-          if (geo.geometry?.type !== 'Polygon') throw new Error('Le contour de la wilaya doit être un Polygon GeoJSON.');
+          if (geo.wilaya?.geometry?.type !== 'Polygon') throw new Error('Le contour de la wilaya doit être un Polygon GeoJSON.');
           console.log('Référentiel Guelma valide : 34 communes et contour Polygon.');
           NODE
