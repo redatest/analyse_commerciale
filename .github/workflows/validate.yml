@@ -115,6 +115,37 @@ jobs:
           if (invalid.length) throw new Error('Codes GeoJSON invalides : ' + JSON.stringify(invalid));
           console.log('Classeur valide : ' + mappings.size + ' codes commune source rapprochés à ' + new Set(mappings.values()).size + ' communes Guelma ; ' + ignored + ' lignes ignorées.');
           console.log('En-têtes du classeur : ' + headers.join(' | '));
+          const csvSource = fs.readFileSync('PorteFeuilles(2).csv', 'utf8').replace(/^\uFEFF/, '');
+          const csvRows = [];
+          let csvRow = [], csvValue = '', csvQuoted = false;
+          for (let i = 0; i < csvSource.length; i++) {
+            const c = csvSource[i];
+            if (c === '"') {
+              if (csvQuoted && csvSource[i + 1] === '"') { csvValue += '"'; i++; }
+              else csvQuoted = !csvQuoted;
+            } else if ((c === ',' || c === ';' || c === '\t') && !csvQuoted) {
+              csvRow.push(csvValue); csvValue = '';
+            } else if ((c === '\n' || c === '\r') && !csvQuoted) {
+              if (c === '\r' && csvSource[i + 1] === '\n') i++;
+              csvRow.push(csvValue);
+              if (csvRow.some(cell => cell.trim())) csvRows.push(csvRow);
+              csvRow = []; csvValue = '';
+            } else csvValue += c;
+          }
+          csvRow.push(csvValue);
+          if (csvRow.some(cell => cell.trim())) csvRows.push(csvRow);
+          const csvHeaders = csvRows[0].map(norm);
+          const refIndex = csvHeaders.indexOf(norm('Référence Lieux'));
+          let matchedRows = 0;
+          const unmatchedCodes = new Set();
+          for (const row of csvRows.slice(1)) {
+            const ref = String(row[refIndex] ?? '').replace(/[^0-9]/g, '');
+            const sourceCode = ref.slice(0, 5).padStart(5, '0');
+            if (mappings.has(sourceCode)) matchedRows++;
+            else if (sourceCode !== '00000') unmatchedCodes.add(sourceCode);
+          }
+          console.log('Rapprochement du CSV réel : ' + matchedRows + '/' + (csvRows.length - 1) + ' lignes (' + (100 * matchedRows / (csvRows.length - 1)).toFixed(2) + '%).');
+          console.log('Codes source sans commune Guelma : ' + JSON.stringify([...unmatchedCodes].slice(0, 25)));
           NODE
       - name: Validate Guelma geographic data
         run: |
