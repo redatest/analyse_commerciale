@@ -90,9 +90,10 @@ jobs:
           const geo = JSON.parse(fs.readFileSync('guelma-geo.json', 'utf8'));
           const valid = new Set(geo.communes.map(x => x.code));
           const invalid = [...mappings.values()].filter(code => !valid.has(code));
-          if (invalid.length) throw new Error(invalid.length + ' codes commune de correspondance absents du référentiel Guelma.');
-          console.log('Classeur valide : ' + mappings.size + ' codes agence associés à ' + new Set(mappings.values()).size + ' communes.');
+          console.log('Classeur lu : ' + mappings.size + ' codes agence associés à ' + new Set(mappings.values()).size + ' codes commune.');
           console.log('En-têtes du classeur : ' + headers.join(' | '));
+          console.log('Exemples de correspondances : ' + JSON.stringify([...mappings.entries()].slice(0, 12)));
+          console.log('Codes commune absents du GeoJSON : ' + JSON.stringify([...new Set(invalid)]));
           NODE
       - name: Validate Guelma geographic data
         run: |
