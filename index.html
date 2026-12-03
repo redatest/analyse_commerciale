@@ -59,13 +59,13 @@ function findCol(headers,terms,exclude=[]){
 function cleanCode(v){return String(v??"").trim().replace(/\.0$/,"").replace(/[^0-9]/g,"")}
 function findMappingColumns(headers){
  return {
-  agency:findCol(headers,["code agence","code agence source","code lieu","code localite","code localité"],["commune"]),
+  agency:findCol(headers,["code agence","code agence source","code lieu","code localite","code localité","code commune agence"]),
   commune:findCol(headers,["code commune geographique","code commune géographique","code commune","code geographique commune","code géographique commune"],["agence"])
  };
 }
 function parsePortfolio(text){
  let rows=parseCSV(text);if(rows.length<2)throw Error("CSV vide ou illisible");
- const h=rows[0],ci=findCol(h,["numero client","numéro client"]),ri=findCol(h,["référence lieux","reference lieux"]),ai=findCol(h,["montant (en da)","montant"]),ni=findCol(h,["intitulé client","intitule client"]),qi=findCol(h,["nombre creance","nombre créance"]);
+ const h=rows[0],ci=findCol(h,["numero client","numéro client"]),ri=findCol(h,["référence lieux","reference lieux"]),ai=findCol(h,["montant (en da)","montant"]),ni=findCol(h,["intitulé client","intitule client"]),di=findCol(h,["adresse lieux","adresse"]),qi=findCol(h,["nombre creance","nombre créance"]);
  if(ai<0||ri<0)throw Error("Colonnes Référence Lieux / Montant introuvables");
  records=rows.slice(1).filter(r=>r.some(v=>String(v??"").trim())).map(r=>({
   client:ci>=0?String(r[ci]??"").trim():"",
