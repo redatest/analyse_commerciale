@@ -20,7 +20,7 @@ main{max-width:1440px;margin:auto;padding:22px}.toolbar,.panel,.kpi{background:v
 <main>
 <section class="toolbar">
  <div class="field"><label>1 · Portefeuille des créances (CSV)</label><input id="portfolio" type="file" accept=".csv,.txt"><div class="hint">Fichier traité dans le navigateur. Les données ne sont pas téléversées.</div></div>
- <div class="field"><label>2 · Correspondance codes communes (Excel)</label><input id="mapping" type="file" accept=".xlsx,.xls,.csv"><div class="hint">Classeur « code commune agence guelma ».</div></div>
+ <div class="field"><label>2 · Référentiel de correspondance des communes (Excel)</label><input id="mapping" type="file" accept=".xlsx,.xls,.csv"><div class="hint">Classeur « code commune agence guelma ».</div></div>
  <div><button class="btn secondary" id="demo" type="button">Charger un aperçu</button><div class="status" id="status"></div></div>
 </section>
 <section class="kpis">
@@ -170,7 +170,7 @@ function drawMap(){
  svg.querySelectorAll(".dot").forEach(el=>el.addEventListener("click",()=>{selected=selected===el.dataset.code?"":el.dataset.code;$("communeFilter").value=selected;render()}));
 }
 $("portfolio").addEventListener("change",async e=>{try{let f=e.target.files[0];if(f){parsePortfolio(await f.text());$("status").textContent="Portefeuille chargé."}}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
-$("mapping").addEventListener("change",async e=>{try{let r=await parseMapping(e.target.files[0]);$("status").textContent=r.count+" correspondances chargées.";if(records.length)refresh()}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
+$("mapping").addEventListener("change",async e=>{try{let r=await parseMapping(e.target.files[0]);$("status").textContent=r.waiting?"Classeur lu ; attente du référentiel géographique.":r.count+" codes commune rapprochés · "+r.ignored+" libellés hors référentiel.";if(records.length)refresh()}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
 $("search").addEventListener("input",render);$("sort").addEventListener("change",render);$("communeFilter").addEventListener("change",e=>{selected=e.target.value;render()});
 $("exportUnmatched").addEventListener("click",()=>{
  const lines=[["Numero Client","Intitulé Client","Référence Lieux","Adresse lieux","Montant DA","Nombre Creance","Diagnostic"]];
@@ -192,6 +192,6 @@ fetch("./guelma-geo.json").then(r=>{if(!r.ok)throw Error("référentiel géograp
  if(records.length)refresh();else drawMap();
  $("status").textContent="Référentiel Guelma chargé : "+GEO.length+" communes.";
 }).catch(err=>{$("status").textContent="Erreur référentiel géographique : "+err.message;});
-fetch("./code%20commune%20agence%20guelma.xlsx").then(r=>{if(!r.ok)throw Error("mapping absent");return r.blob()}).then(b=>parseMapping(new File([b],"code commune agence guelma.xlsx"))).then(r=>{$("status").textContent=r.count+" correspondances chargées automatiquement.";if(records.length)refresh()}).catch(()=>{});
+fetch("./code%20commune%20agence%20guelma.xlsx").then(r=>{if(!r.ok)throw Error("mapping absent");return r.blob()}).then(b=>parseMapping(new File([b],"code commune agence guelma.xlsx"))).then(r=>{$("status").textContent=r.waiting?"Classeur lu ; attente du référentiel géographique.":r.count+" codes commune rapprochés · "+r.ignored+" libellés hors référentiel.";if(records.length)refresh()}).catch(()=>{});
 </script>
 </body></html>
