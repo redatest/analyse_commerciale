@@ -30,7 +30,7 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
-          const source = fs.readFileSync('PorteFeuilles(2).csv', 'utf8').replace(/^\\uFEFF/, '');
+          const source = fs.readFileSync('PorteFeuilles(2).csv', 'utf8').replace(/^\uFEFF/, '');
           const rows = [];
           let row = [], value = '', quoted = false;
           for (let i = 0; i < source.length; i++) {
@@ -38,10 +38,10 @@ jobs:
             if (c === '"') {
               if (quoted && source[i + 1] === '"') { value += '"'; i++; }
               else quoted = !quoted;
-            } else if ((c === ',' || c === ';' || c === '\\t') && !quoted) {
+            } else if ((c === ',' || c === ';' || c === '\t') && !quoted) {
               row.push(value); value = '';
-            } else if ((c === '\\n' || c === '\\r') && !quoted) {
-              if (c === '\\r' && source[i + 1] === '\\n') i++;
+            } else if ((c === '\n' || c === '\r') && !quoted) {
+              if (c === '\r' && source[i + 1] === '\n') i++;
               row.push(value);
               if (row.some(cell => cell.trim())) rows.push(row);
               row = []; value = '';
@@ -49,7 +49,7 @@ jobs:
           }
           row.push(value);
           if (row.some(cell => cell.trim())) rows.push(row);
-          const normalize = value => String(value).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
           const headers = rows[0].map(normalize);
           const required = ['Numero Client', 'Intitulé Client', 'Référence Lieux', 'Adresse lieux', 'Nombre Creance', 'Montant (en DA)'].map(normalize);
           const missing = required.filter(field => !headers.includes(field));
