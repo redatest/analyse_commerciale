@@ -82,7 +82,30 @@ async function parseMapping(file){if(!file)return;let rows;if(/\.csv$/i.test(fil
  for(let r of rows.slice(1)){let a=cleanCode(r[codeA]),g=cleanCode(r[codeG]);if(a&&g)mapCodes.set(a.padStart(4,"0"),g.padStart(4,"0"))}
  if(!mapCodes.size)throw Error("Aucune correspondance exploitable trouvée dans le classeur.");
  return {count:mapCodes.size,headers,nameCol:name}}
-function refresh(){const sums=new Map();let unmatched=0;const matchedClients=new Set();for(const r of records){let raw=String(r.ref).replace(/\D/g,"").slice(0,4).padStart(4,"0");let code=mapCodes.get(raw)||(/^24(0[1-9]|[123][0-9])$/.test(raw)?raw:null);if(!code||!GEO.some(g=>g.code===code)){unmatched++;continue}if(r.client)matchedClients.add(r.client);let a=sums.get(code)||{amount:0,claims:0,clients:new Set()};a.amount+=r.amount;a.claims+=r.claims;if(r.client)a.clients.add(r.client);sums.set(code,a)}aggregates=GEO.map(g=>{let a=sums.get(g.code)||{amount:0,claims:0,clients:new Set()};return {...g,amount:a.amount,claims:a.claims,clients:a.clients.size}});totalAmount=aggregates.reduce((s,x)=>s+x.amount,0);let claimsTotal=aggregates.reduce((s,x)=>s+x.claims,0);$("total").textContent=money(totalAmount);$("debtors").textContent=fmt(matchedClients.size);$("claims").textContent=fmt(claimsTotal);$("average").textContent=money(matchedClients.size?totalAmount/matchedClients.size:0);$("totalSub").textContent=fmt(aggregates.reduce((s,x)=>s+x.claims,0))+" créances comptabilisées";$("quality").textContent=records.length+" lignes lues · "+unmatched+" lignes sans correspondance géographique · "+mapCodes.size+" codes de correspondance chargés. Les montants non appariés ne sont pas inclus dans la carte ni les agrégats communaux.";render()}
+function refresh(){
+ const sums=new Map(),matchedClients=new Set();unmatchedRows=0;unmatchedAmount=0;matchedClaims=0;
+ portfolioTotal=records.reduce((sum,r)=>sum+r.amount,0);
+ for(const r of records){
+  const raw=cleanCode(r.ref).slice(0,4).padStart(4,"0");
+  const code=mapCodes.get(raw)||(/^24(0[1-9]|[123][0-9])$/.test(raw)?raw:null);
+  if(!code||!GEO.some(g=>g.code===code)){unmatchedRows++;unmatchedAmount+=r.amount;continue}
+  if(r.client)matchedClients.add(r.client);
+  const agg=sums.get(code)||{amount:0,claims:0,clients:new Set()};
+  agg.amount+=r.amount;agg.claims+=r.claims;if(r.client)agg.clients.add(r.client);
+  sums.set(code,agg);matchedClaims+=r.claims;
+ }
+ aggregates=GEO.map(g=>{const agg=sums.get(g.code)||{amount:0,claims:0,clients:new Set()};return {...g,amount:agg.amount,claims:agg.claims,clients:agg.clients.size}});
+ totalAmount=aggregates.reduce((sum,x)=>sum+x.amount,0);
+ const claimsTotal=records.reduce((sum,r)=>sum+r.claims,0),unmatchedClaims=claimsTotal-matchedClaims;
+ $("portfolioTotal").textContent=money(portfolioTotal);$("portfolioSub").textContent=fmt(records.length)+" lignes CSV";
+ $("total").textContent=money(totalAmount);$("unmatchedTotal").textContent=money(unmatchedAmount);
+ $("unmatchedSub").textContent=fmt(unmatchedRows)+" lignes · "+fmt(unmatchedClaims)+" créances";
+ $("debtors").textContent=fmt(matchedClients.size);$("claims").textContent=fmt(claimsTotal);
+ $("claimsSub").textContent=fmt(matchedClaims)+" rapprochées · "+fmt(unmatchedClaims)+" non rapprochées";
+ $("average").textContent=money(matchedClients.size?totalAmount/matchedClients.size:0);
+ $("quality").textContent=records.length+" lignes lues · "+(records.length-unmatchedRows)+" rapprochées · "+unmatchedRows+" non rapprochées · "+money(totalAmount)+" ventilés sur "+money(portfolioTotal)+". "+mapCodes.size+" codes de correspondance chargés.";
+ render();
+}
 function render(){let data=[...aggregates].filter(x=>!selected||x.code===selected);let term=norm($("search").value);if(term)data=data.filter(x=>norm(x.name).includes(term)||x.code.includes(term));let sort=$("sort").value;data.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="count"?b.claims-a.claims:b.amount-a.amount);$("rows").innerHTML=data.map(x=>'<tr><td>'+x.code+'</td><td>'+x.name+'</td><td class="num">'+fmt(x.clients)+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td><td class="num">'+(totalAmount?(x.amount/totalAmount*100).toFixed(2):"0.00")+' %</td></tr>').join("")||'<tr><td colspan="6" class="empty">Aucun résultat.</td></tr>';let sel=$("communeFilter");let old=sel.value;sel.innerHTML='<option value="">Toutes les communes</option>'+GEO.map(x=>'<option value="'+x.code+'">'+x.name+'</option>').join("");sel.value=selected||old;let top=[...aggregates].sort((a,b)=>b.amount-a.amount).slice(0,10),max=Math.max(1,...top.map(x=>x.amount));$("bars").innerHTML=top.map(x=>'<div class="barrow"><div class="barname" title="'+x.name+'">'+x.name+'</div><div class="track"><div class="fill" style="width:'+(x.amount/max*100)+'%"></div></div><div class="barval">'+fmt(x.amount)+' DA</div></div>').join("");drawMap()}
 function drawMap(){
  let svg=$("map");
