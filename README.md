@@ -34,6 +34,7 @@ Le lecteur interprète les champs CSV entre guillemets et accepte les formats d�
 - Carte de Guelma agrandie sur toute la largeur, avec les 34 polygones des communes, frontières visibles, couleurs distinctes par agence, cercles proportionnels au montant, légende et filtre agence.
 - Classements des dix communes et des dix agences par montant.
 - Recherche, tri, filtre par commune ou agence, et exports CSV séparés pour les agrégats communaux et ceux des agences.
+- Dans le détail d'une commune sélectionnée : deux classements Top 100 (par montant et par nombre de créances), chacun avec son propre export Excel au format `.xls`.
 
 ## Contrôle du jeu de référence
 
