@@ -126,8 +126,8 @@ function refresh(){
  const sums=new Map(),matchedClients=new Set();unmatchedRows=0;unmatchedAmount=0;matchedClaims=0;
  portfolioTotal=records.reduce((sum,r)=>sum+r.amount,0);
  for(const r of records){
-  const raw=cleanCode(r.ref).slice(0,4).padStart(4,"0");
-  const code=mapCodes.get(raw)||(/^24(0[1-9]|[123][0-9])$/.test(raw)?raw:null);
+  const raw=cleanCode(r.ref).slice(0,5).padStart(5,"0");
+  const code=mapCodes.get(raw)||null;
   if(!code||!GEO.some(g=>g.code===code)){unmatchedRows++;unmatchedAmount+=r.amount;continue}
   if(r.client)matchedClients.add(r.client);
   const agg=sums.get(code)||{amount:0,claims:0,clients:new Set()};
