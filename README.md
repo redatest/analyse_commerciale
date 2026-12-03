@@ -37,7 +37,7 @@ Le lecteur interprète les champs CSV entre guillemets et accepte les formats d�
 
 ## Contrôle du jeu de référence
 
-La validation automatique actuelle confirme 84 520 lignes CSV, 38 codes commune source rapprochés vers les 34 communes de Guelma, et un taux de rapprochement de 100 % sur le fichier de référence et le classeur fournis. Trois lignes du classeur ne correspondent pas au référentiel des 34 communes et sont écartées.
+La validation automatique confirme 84 520 lignes CSV, 38 codes commune source rapprochés vers les 34 communes de Guelma, 5 codes agence distincts et un taux de rapprochement de 100 % sur le fichier de référence et le classeur fournis. Le contrôle vérifie explicitement que `24403` correspond à Bouati Mahmoud (`2403`). Trois lignes du classeur ne correspondent pas au référentiel des 34 communes et sont écartées.
 
 ## Confidentialité et limites
 
