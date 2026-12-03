@@ -151,8 +151,8 @@ function refresh(){
   const code=mapCodes.get(raw)||null;
   if(!code||!GEO.some(g=>g.code===code)){unmatchedRows++;unmatchedAmount+=r.amount;continue}
   if(r.client)matchedClients.add(r.client);
-  const agg=sums.get(code)||{amount:0,claims:0,clients:new Set()};
-  agg.amount+=r.amount;agg.claims+=r.claims;if(r.client)agg.clients.add(r.client);
+  const agg=sums.get(code)||{amount:0,claims:0,lines:0,clients:new Set()};
+  agg.amount+=r.amount;agg.claims+=r.claims;agg.lines++;if(r.client)agg.clients.add(r.client);
   sums.set(code,agg);
   const agency=mapAgencies.get(raw);
   if(agency){const ag=agencySums.get(agency)||{amount:0,claims:0,clients:new Set(),communes:new Set()};ag.amount+=r.amount;ag.claims+=r.claims;if(r.client)ag.clients.add(r.client);ag.communes.add(code);agencySums.set(agency,ag);}
@@ -273,10 +273,10 @@ fetch("./guelma-geo.json").then(r=>{if(!r.ok)throw Error("référentiel géograp
  GEO=data.communes.map(x=>({code:x.code,name:x.name,lat:x.lat,lon:x.lon}));
  GEO_GEOMETRY=data.wilaya?.geometry||null;
  const mappingResult=mappingRows.length?buildMapping():null;
- if(records.length)refresh();else drawMap();
+ if(records.length)refresh();else {drawMap();drawMap("heatMap","heat");}
  $("status").textContent=mappingResult?mappingResult.count+" codes commune · "+mappingResult.agencies+" agences · "+mappingResult.ignored+" lignes hors référentiel.":"Référentiel Guelma chargé : "+GEO.length+" communes.";
 }).catch(err=>{$("status").textContent="Erreur référentiel géographique : "+err.message;});
-fetch("./guelma-communes.geojson").then(r=>{if(!r.ok)throw Error("limites communales absentes");return r.json()}).then(data=>{COMMUNE_FEATURES=data.features||[];if(COMMUNE_FEATURES.length!==34)throw Error("34 polygones communaux attendus, "+COMMUNE_FEATURES.length+" reçus");drawMap()}).catch(err=>{$("status").textContent="Erreur limites communales : "+err.message;});
+fetch("./guelma-communes.geojson").then(r=>{if(!r.ok)throw Error("limites communales absentes");return r.json()}).then(data=>{COMMUNE_FEATURES=data.features||[];if(COMMUNE_FEATURES.length!==34)throw Error("34 polygones communaux attendus, "+COMMUNE_FEATURES.length+" reçus");drawMap();drawMap("heatMap","heat")}).catch(err=>{$("status").textContent="Erreur limites communales : "+err.message;});
 fetch("./code%20commune%20agence%20guelma.xlsx").then(r=>{if(!r.ok)throw Error("mapping absent");return r.blob()}).then(b=>parseMapping(new File([b],"code commune agence guelma.xlsx"))).then(r=>{$("status").textContent=r.waiting?"Classeur lu ; attente du référentiel géographique.":r.count+" codes commune · "+r.agencies+" agences · "+r.ignored+" lignes hors référentiel.";if(records.length)refresh();else drawMap()}).catch(()=>{});
 </script>
 </body></html>
