@@ -77,6 +77,12 @@ $("search").addEventListener("input",render);$("sort").addEventListener("change"
 $("export").addEventListener("click",()=>{let lines=[["Code commune","Commune","Débiteurs","Créances","Montant DA","Part %"],...aggregates.map(x=>[x.code,x.name,x.clients,x.claims,x.amount,totalAmount?x.amount/totalAmount*100:0])];let csv="\uFEFF"+lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="analyse_creances_guelma.csv";a.click();URL.revokeObjectURL(a.href)});
 $("demo").addEventListener("click",()=>{records=[];mapCodes.clear();let demo=[["2401",1800000,32],["2403",920000,17],["2418",640000,12],["2425",1200000,21],["2419",510000,9],["2410",370000,7]];demo.forEach((x,i)=>records.push({client:"D"+i,ref:x[0]+"0000000000",amount:x[1],claims:x[2]}));refresh();$("status").textContent="Aperçu fictif chargé — ne correspond pas aux données réelles."});
 drawMap();
+fetch("./guelma-geo.json").then(r=>{if(!r.ok)throw Error("référentiel géographique absent");return r.json()}).then(data=>{
+ GEO=data.communes.map(x=>({code:x.code,name:x.name,lat:x.lat,lon:x.lon}));
+ GEO_GEOMETRY=data.geometry;
+ if(records.length)refresh();else drawMap();
+ $("status").textContent="Référentiel Guelma chargé : "+GEO.length+" communes.";
+}).catch(err=>{$("status").textContent="Erreur référentiel géographique : "+err.message;});
 fetch("./code%20commune%20agence%20guelma.xlsx").then(r=>{if(!r.ok)throw Error("mapping absent");return r.blob()}).then(b=>parseMapping(new File([b],"code commune agence guelma.xlsx"))).then(r=>{$("status").textContent=r.count+" correspondances chargées automatiquement.";if(records.length)refresh()}).catch(()=>{});
 </script>
 </body></html>
