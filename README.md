@@ -15,7 +15,7 @@ Le rapprochement utilise les quatre premiers chiffres de **Référence Lieux** c
 
 - Indicateurs : montant total, clients distincts, nombre de lignes de créance et montant moyen par client.
 - Agrégation communale : nombre de clients, créances, montant et part du total.
-- Carte schématique par coordonnées des chefs-lieux, avec cercles proportionnels au montant. **Ce n'est pas une carte de limites administratives communales.**
+- Carte géographique de la wilaya 24 : contour réel extrait du GeoJSON de `redatest/algeria-geo`, avec les 34 communes positionnées à partir de leurs coordonnées de référence. Les cercles sont proportionnels au montant des créances.
 - Classement des dix communes les plus importantes.
 - Recherche, tri, filtre par commune et export CSV des agrégats.
 
@@ -25,8 +25,8 @@ Le rapprochement utilise les quatre premiers chiffres de **Référence Lieux** c
 - Les fichiers sont analysés dans la mémoire du navigateur uniquement.
 - La bibliothèque SheetJS est chargée depuis jsDelivr pour lire le classeur Excel ; une connexion Internet est donc nécessaire pour cette lecture.
 - Les montants non appariés sont exclus des agrégats communaux et signalés dans le contrôle qualité.
-- Les données géographiques communales proviennent de [redatest/algeria-geo](https://github.com/redatest/algeria-geo), wilaya 24.
+- Le fichier `guelma-geo.json` embarque uniquement le polygone de la wilaya 24 et les 34 points communaux extraits de [redatest/algeria-geo](https://github.com/redatest/algeria-geo). Il permet d'afficher la carte sans requête externe au chargement.
 
 ## Publication
 
-Dans **Settings → Pages**, sélectionner **GitHub Actions** comme source de publication. Le workflow `.github/workflows/pages.yml` publie automatiquement le contenu statique à chaque mise à jour de `main`.
+Dans **Settings → Pages**, sélectionner **GitHub Actions** comme source de publication. Le workflow `.github/workflows/pages.yml` publie automatiquement le contenu statique à chaque mise à jour de `main`. Si l'étape `Configure Pages` échoue avec une erreur de configuration, activer d'abord GitHub Pages dans les paramètres du dépôt, puis relancer le workflow.
