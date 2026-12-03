@@ -21,8 +21,8 @@ Le rapprochement utilise les quatre premiers chiffres de **Référence Lieux** c
 
 ## Confidentialité et limites
 
-- Le CSV de portefeuille n'est pas inclus dans le dépôt.
-- Les fichiers sont analysés dans la mémoire du navigateur uniquement.
+- **Attention confidentialité :** `PorteFeuilles(2).csv` est actuellement présent à la racine du dépôt. Le dépôt étant public, ce fichier est téléchargeable par toute personne ayant accès au dépôt, indépendamment du traitement local dans le navigateur. Ne pas conserver de données nominatives ou commerciales dans un dépôt public.
+- Lorsqu'un fichier CSV est sélectionné dans l'application, il est analysé dans la mémoire du navigateur uniquement ; cela ne protège pas un fichier déjà publié dans le dépôt.
 - La bibliothèque SheetJS est chargée depuis jsDelivr pour lire le classeur Excel ; une connexion Internet est donc nécessaire pour cette lecture.
 - Les montants non appariés sont exclus des agrégats communaux et signalés dans le contrôle qualité.
 - Le fichier `guelma-geo.json` embarque uniquement le polygone de la wilaya 24 et les 34 points communaux extraits de [redatest/algeria-geo](https://github.com/redatest/algeria-geo). Il permet d'afficher la carte sans requête externe au chargement.
