@@ -58,7 +58,6 @@ main{max-width:1480px;margin:auto;padding:24px}.toolbar,.panel,.kpi{background:v
 <script>
 let GEO=[];let GEO_GEOMETRY=null;let COMMUNE_FEATURES=[];
 let records=[],mappingRows=[],mappingHeaders=[],mapCodes=new Map(),mapAgencies=new Map(),communeAgencies=new Map(),aggregates=[],agencyAggregates=[],totalAmount=0,portfolioTotal=0,unmatchedAmount=0,unmatchedRows=0,matchedClaims=0,selected="",selectedAgency="";
-const agencyPalette=['#2463a6','#d97706','#16836b','#8b5cf6','#c2415c','#0891b2','#65a30d','#9333ea','#b45309','#475569','#0f766e','#be123c'];
 function agencyColor(code){const keys=[...new Set([...mapAgencies.values()].filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));const i=keys.indexOf(String(code));return i<0?'#94a3b8':agencyPalette[i%agencyPalette.length];}
 const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:2}),money=n=>fmt(n)+" DA";
 function parseCSV(s){s=s.replace(/^\uFEFF/,"");let out=[],row=[],v="",q=false;for(let i=0;i<s.length;i++){let c=s[i];if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}else if((c===','||c===';'||c==='\t')&&!q){row.push(v);v=""}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))out.push(row);row=[];v=""}else v+=c}row.push(v);if(row.some(x=>x.trim()))out.push(row);return out}
