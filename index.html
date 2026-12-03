@@ -171,28 +171,37 @@ function render(){let data=getVisibleAggregates();$("rows").innerHTML=data.map(x
  $("agencyRows").innerHTML=agencyAggregates.map(x=>'<tr><td><span class="agencydot" style="background:'+agencyColor(x.code)+'"></span>'+x.code+'</td><td class="num">'+x.communes+'</td><td class="num">'+fmt(x.clients.size)+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td><td class="num">'+(totalAmount?(x.amount/totalAmount*100).toFixed(2):'0.00')+' %</td></tr>').join('')||'<tr><td colspan="6" class="empty">Aucune donnée agence.</td></tr>';
  drawMap()}
 function drawMap(){
- let svg=$("map");
- if(!GEO.length||!GEO_GEOMETRY){svg.innerHTML='<text x="350" y="210" text-anchor="middle">Chargement du référentiel géographique…</text>';return}
- const ring=GEO_GEOMETRY.coordinates[0];
- const all=ring.concat(GEO.map(g=>[g.lon,g.lat]));
- const minLon=Math.min(...all.map(p=>p[0])),maxLon=Math.max(...all.map(p=>p[0]));
- const minLat=Math.min(...all.map(p=>p[1])),maxLat=Math.max(...all.map(p=>p[1]));
- const width=644,height=370,cosLat=Math.cos(((minLat+maxLat)/2)*Math.PI/180);
- const geoWidth=(maxLon-minLon)*cosLat,geoHeight=maxLat-minLat,scale=Math.min(width/geoWidth,height/geoHeight);
- const offsetX=28+(width-geoWidth*scale)/2,offsetY=25+(height-geoHeight*scale)/2;
- const project=p=>({x:offsetX+(p[0]-minLon)*cosLat*scale,y:offsetY+(maxLat-p[1])*scale});
- const outline=ring.map((p,i)=>{const q=project(p);return (i?'L':'M')+q.x.toFixed(1)+' '+q.y.toFixed(1)}).join(' ')+' Z';
+ const svg=$("map");
+ if(!GEO.length||!GEO_GEOMETRY||!COMMUNE_FEATURES.length){svg.innerHTML='<text x="500" y="350" text-anchor="middle">Chargement des limites communales…</text>';return}
+ const W=1000,H=700,pad=38,cosLat=Math.cos(36.35*Math.PI/180),coords=[];
+ const collect=v=>{if(typeof v[0]==="number")coords.push(v);else v.forEach(collect)};
+ COMMUNE_FEATURES.forEach(f=>collect(f.geometry.coordinates));
+ const minLon=Math.min(...coords.map(p=>p[0])),maxLon=Math.max(...coords.map(p=>p[0]));
+ const minLat=Math.min(...coords.map(p=>p[1])),maxLat=Math.max(...coords.map(p=>p[1]));
+ const gw=(maxLon-minLon)*cosLat,gh=maxLat-minLat,scale=Math.min((W-2*pad)/gw,(H-2*pad)/gh);
+ const ox=(W-gw*scale)/2,oy=(H-gh*scale)/2;
+ const project=p=>({x:ox+(p[0]-minLon)*cosLat*scale,y:oy+(maxLat-p[1])*scale});
+ const ringPath=ring=>ring.map((p,i)=>{const q=project(p);return(i?"L":"M")+q.x.toFixed(2)+" "+q.y.toFixed(2)}).join(" ")+" Z";
+ const geometryPath=geom=>{const polys=geom.type==="Polygon"?[geom.coordinates]:geom.coordinates;return polys.map(poly=>poly.map(ringPath).join(" ")).join(" ")};
+ const features=COMMUNE_FEATURES.map(f=>{
+  const code=String(f.properties.ons_code).padStart(4,"0"),g=GEO.find(x=>x.code===code);
+  const agencies=communeAgencies.get(code)||new Set(),agency=agencies.size===1?[...agencies][0]:null;
+  const fill=agency?agencyColor(agency):(agencies.size>1?"#7c8794":"#cbd5dc");
+  const visible=!selectedAgency||agencies.has(selectedAgency),opacity=visible?1:.22;
+  const label=g?project([g.lon,g.lat]):null,name=f.properties.name_fr||(g?g.name:code);
+  return '<g opacity="'+opacity+'"><path class="commune-shape" data-code="'+code+'" d="'+geometryPath(f.geometry)+'" fill="'+fill+'"><title>'+name+' · '+(agencies.size===1?"Agence "+agency:agencies.size>1?"Multi-agences : "+[...agencies].join(", "):"Agence non définie")+'</title></path>'+(label?'<text x="'+label.x.toFixed(1)+'" y="'+label.y.toFixed(1)+'" text-anchor="middle">'+name+'</text>':'')+'</g>';
+ }).join("");
  const max=Math.max(1,...aggregates.map(x=>x.amount));
  const dots=aggregates.map(g=>{
-   const p=project([g.lon,g.lat]),r=4+Math.sqrt(g.amount/max)*19,as=communeAgencies.get(g.code)||new Set(),agency=as.size===1?[...as][0]:null;
-   const fill=agency?agencyColor(agency):(as.size>1?'#64748b':'#94a3b8'),visible=!selectedAgency||as.has(selectedAgency),opacity=visible?1:.18;
-   const ringColor=g.code===selected?'#111827':'#fff',agencyText=as.size===1?'Agence '+agency:as.size>1?'Multi-agences ('+[...as].join(', ')+')':'Agence non définie';
-   return '<g opacity="'+opacity+'"><circle class="dot" data-code="'+g.code+'" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+fill+'" stroke="'+ringColor+'"><title>'+g.name+' · '+agencyText+' · '+money(g.amount)+' · '+fmt(g.claims)+' créances</title></circle><text x="'+(p.x+7).toFixed(1)+'" y="'+(p.y-6).toFixed(1)+'">'+g.name+'</text></g>';
- }).join('');
+  const p=project([g.lon,g.lat]),r=3+Math.sqrt(g.amount/max)*9,as=communeAgencies.get(g.code)||new Set(),agency=as.size===1?[...as][0]:null;
+  const fill=agency?agencyColor(agency):(as.size>1?"#64748b":"#94a3b8");
+  const visible=!selectedAgency||as.has(selectedAgency),opacity=visible?0.9:0.15;
+  return '<circle class="dot" data-code="'+g.code+'" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+fill+'" opacity="'+opacity+'"><title>'+g.name+' · '+money(g.amount)+' · '+fmt(g.claims)+' créances</title></circle>';
+ }).join("");
  const agencyLegend=[...new Set(mapAgencies.values())].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
- $("mapLegend").innerHTML=agencyLegend.map(a=>'<span><i class="agencydot" style="background:'+agencyColor(a)+'"></i>Agence '+a+'</span>').join('')+'<span><i class="agencydot" style="background:#64748b"></i>Multi-agences / non défini</span>';
- svg.innerHTML='<defs><pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M 28 0 L 0 0 0 28" fill="none" stroke="#edf1f3" stroke-width="1"/></pattern></defs><rect width="700" height="420" fill="url(#grid)"/><path d="'+outline+'" fill="#e8f0ed" stroke="#78978b" stroke-width="2.2" stroke-linejoin="round"/>'+dots+'<text x="18" y="410" fill="#71808a">Wilaya 24 · contour GeoJSON · points = coordonnées des 34 communes</text>';
- svg.querySelectorAll(".dot").forEach(el=>el.addEventListener("click",()=>{selected=selected===el.dataset.code?"":el.dataset.code;$("communeFilter").value=selected;render()}));
+ $("mapLegend").innerHTML=agencyLegend.map(a=>'<span><i class="agencydot" style="background:'+agencyColor(a)+'"></i>Agence '+a+'</span>').join("")+'<span><i class="agencydot" style="background:#7c8794"></i>Multi-agences</span><span><i class="agencydot" style="background:#cbd5dc"></i>Sans agence</span>';
+ svg.innerHTML='<rect width="'+W+'" height="'+H+'" fill="#f8fafb"/>'+features+dots+'<text x="20" y="'+(H-14)+'" style="font-size:11px;stroke:none;fill:#71808a">Wilaya 24 · 34 limites communales · montants en cercles</text>';
+ svg.querySelectorAll(".commune-shape,.dot").forEach(el=>el.addEventListener("click",()=>{selected=selected===el.dataset.code?"":el.dataset.code;$("communeFilter").value=selected;render()}));
 }
 $("portfolio").addEventListener("change",async e=>{try{let f=e.target.files[0];if(f){parsePortfolio(await f.text());$("status").textContent="Portefeuille chargé."}}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
 $("mapping").addEventListener("change",async e=>{try{let r=await parseMapping(e.target.files[0]);$("status").textContent=r.waiting?"Classeur lu ; attente du référentiel géographique.":r.count+" codes commune · "+r.agencies+" agences · "+r.ignored+" lignes hors référentiel.";if(records.length)refresh()}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
