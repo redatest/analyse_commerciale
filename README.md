@@ -9,7 +9,7 @@ Application statique d'analyse des créances par commune. Les fichiers sélectio
 3. Charger **code commune agence guelma.xlsx** dans le second champ.
 4. Contrôler le nombre de lignes sans correspondance affiché sous le tableau.
 
-Le rapprochement utilise les cinq premiers chiffres de **Référence Lieux** comme code commune source. Ce code est rapproché de la colonne **CODE COMMUNE** du classeur, puis le libellé **LIBELLE** est associé au nom de la commune du référentiel GeoJSON (wilaya 24). La colonne **CODE AGENCE** n'est pas utilisée comme clé : une agence peut couvrir plusieurs communes. Les lignes sans référence ou sans code de correspondance sont conservées dans le diagnostic des non-rapprochés, au lieu d'être supprimées silencieusement. Le classeur doit exposer les colonnes `CODE COMMUNE` et `LIBELLE`. Les libellés hors des 34 communes de Guelma sont exclus du rapprochement et signalés dans le contrôle qualité.
+Le rapprochement géographique utilise les cinq premiers chiffres de **Référence Lieux**. Exemple : `244032500010108` donne le code source `24403`, associé à **Bouati Mahmoud** (code communal GeoJSON `2403`). Ce code source est rapproché de la colonne **CODE COMMUNE** du classeur, puis le libellé **LIBELLE** est associé au nom de la commune du référentiel GeoJSON (wilaya 24). La colonne **CODE AGENCE** n'est pas utilisée comme clé géographique : elle constitue une deuxième dimension d'analyse. Le code agence du classeur est associé au code commune source afin de ventiler les montants, débiteurs et créances par agence. Les lignes sans référence ou sans code de correspondance sont conservées dans le diagnostic des non-rapprochés, au lieu d'être supprimées silencieusement. Le classeur doit exposer les colonnes `CODE COMMUNE`, `LIBELLE` et `CODE AGENCE`. Les libellés hors des 34 communes de Guelma sont exclus du rapprochement et signalés dans le contrôle qualité.
 
 ## Structure du portefeuille CSV
 
@@ -29,10 +29,11 @@ Le lecteur interprète les champs CSV entre guillemets et accepte les formats d�
 ## Fonctions
 
 - Indicateurs distincts : montant total du CSV, montant rapproché, montant non rapproché, débiteurs rapprochés, nombre de créances et montant moyen par débiteur rapproché.
-- Agrégation communale : nombre de clients, créances, montant et part du montant rapproché.
-- Carte géographique de la wilaya 24 : contour réel extrait du GeoJSON de `redatest/algeria-geo`, avec les 34 communes positionnées à partir de leurs coordonnées de référence. Les cercles sont proportionnels au montant des créances.
-- Classement des dix communes les plus importantes.
-- Recherche, tri, filtre par commune et export CSV des agrégats.
+- Agrégation communale : nombre de débiteurs, créances, montant et part du montant rapproché.
+- Agrégation par agence (`CODE AGENCE`) : montant, nombre de créances, débiteurs distincts, communes couvertes et part du portefeuille.
+- Carte de Guelma avec couleurs distinctes par agence, taille des cercles proportionnelle au montant, légende et filtre agence.
+- Classements des dix communes et des dix agences par montant.
+- Recherche, tri, filtre par commune ou agence, et exports CSV séparés pour les agrégats communaux et ceux des agences.
 
 ## Contrôle du jeu de référence
 
@@ -45,7 +46,7 @@ La validation automatique actuelle confirme 84 520 lignes CSV, 38 codes commune 
 - La bibliothèque SheetJS est chargée depuis jsDelivr pour lire le classeur Excel ; une connexion Internet est donc nécessaire pour cette lecture.
 - Les montants non rapprochés sont isolés : ils ne sont pas intégrés aux agrégats communaux, mais restent inclus dans le total du portefeuille. Le contrôle qualité indique les lignes rapprochées/non rapprochées et les montants correspondants.
 - Deux exports sont disponibles : les agrégats communaux (en respectant les filtres actifs) et le détail des créances non rapprochées, avec leurs références et adresses pour faciliter le contrôle.
-- Le fichier `guelma-geo.json` embarque uniquement le polygone de la wilaya 24 et les 34 points communaux extraits de [redatest/algeria-geo](https://github.com/redatest/algeria-geo). Il permet d'afficher la carte sans requête externe au chargement.
+- Le fichier `guelma-geo.json` embarque uniquement le polygone de la wilaya 24 et les 34 points communaux extraits de [redatest/algeria-geo](https://github.com/redatest/algeria-geo). Il permet d'afficher la carte sans requête externe au chargement. Les frontières polygonales des communes ne sont pas disponibles dans ce fichier : la carte colore donc les marqueurs/secteurs communaux selon leur agence, pas des surfaces administratives réelles. Si une commune est associée à plusieurs agences, elle est indiquée comme multi-agences.
 
 ## Publication
 
