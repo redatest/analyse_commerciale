@@ -143,7 +143,7 @@ function refresh(){
  $("debtors").textContent=fmt(matchedClients.size);$("claims").textContent=fmt(claimsTotal);
  $("claimsSub").textContent=fmt(matchedClaims)+" rapprochées · "+fmt(unmatchedClaims)+" non rapprochées";
  $("average").textContent=money(matchedClients.size?totalAmount/matchedClients.size:0);
- $("quality").textContent=records.length+" lignes lues · "+(records.length-unmatchedRows)+" rapprochées · "+unmatchedRows+" non rapprochées · "+money(totalAmount)+" ventilés sur "+money(portfolioTotal)+". "+mapCodes.size+" codes de correspondance chargés.";
+ $("quality").textContent=records.length+" lignes lues · "+(records.length-unmatchedRows)+" rapprochées · "+unmatchedRows+" non rapprochées · "+money(totalAmount)+" ventilés sur "+money(portfolioTotal)+". "+mapCodes.size+" codes commune du classeur chargés.";
  render();
 }
 function getVisibleAggregates(){let data=[...aggregates].filter(x=>!selected||x.code===selected);let term=norm($("search").value);if(term)data=data.filter(x=>norm(x.name).includes(term)||x.code.includes(term));let sort=$("sort").value;data.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="count"?b.claims-a.claims:b.amount-a.amount);return data}
