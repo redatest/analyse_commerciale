@@ -55,20 +55,7 @@ jobs:
           const missing = required.filter(field => !headers.includes(field));
           if (missing.length) throw new Error('Colonnes CSV absentes : ' + missing.join(', '));
           if (rows.length < 2) throw new Error('Le CSV ne contient aucune ligne de données.');
-          const refIndex = headers.indexOf(normalize('Référence Lieux'));
-          const clientIndex = headers.indexOf(normalize('Numero Client'));
-          const prefixes = {};
-          for (const record of rows.slice(1)) {
-            const ref = String(record[refIndex] ?? '').replace(/[^0-9]/g, '');
-            for (let pos = 0; pos <= Math.max(0, ref.length - 4); pos++) {
-              const code = ref.slice(pos, pos + 4);
-              prefixes[pos] ??= {};
-              prefixes[pos][code] = (prefixes[pos][code] || 0) + 1;
-            }
-          }
           console.log('CSV de référence valide : ' + (rows.length - 1) + ' lignes, 6 colonnes attendues.');
-          console.log('Préfixes de référence : ' + JSON.stringify(Object.fromEntries(Object.entries(prefixes).map(([pos, values]) => [pos, Object.entries(values).sort((a,b)=>b[1]-a[1]).slice(0,8)]))));
-          console.log('Préfixes de numéro client : ' + JSON.stringify([...new Set(rows.slice(1).map(r=>String(r[clientIndex]??'').slice(0,4)))].slice(0,20)));
           NODE
       - name: Validate commune mapping workbook
         run: |
@@ -146,10 +133,10 @@ jobs:
             if (mappings.has(sourceCode)) matchedRows++;
             else if (sourceCode !== '00000') unmatchedCodes.add(sourceCode);
           }
-          console.log('Rapprochement du CSV réel : ' + matchedRows + '/' + (csvRows.length - 1) + ' lignes (' + (100 * matchedRows / (csvRows.length - 1)).toFixed(2) + '%).');
-          console.log('Codes source sans commune Guelma : ' + JSON.stringify([...unmatchedCodes].slice(0, 25)));
-          const missingRows = rows.slice(1).filter(row => unmatchedCodes.has(String(row[codeIndex] ?? '').trim().replace(/\.0$/, '').replace(/[^0-9]/g, '').padStart(5, '0')));
-          console.log('Libellés du classeur pour les codes manquants : ' + JSON.stringify(missingRows.map(row => [row[codeIndex], row[labelIndex]])));
+          if (matchedRows !== csvRows.length - 1) {
+            throw new Error('Rapprochement incomplet : ' + matchedRows + '/' + (csvRows.length - 1) + ' lignes ; codes absents : ' + JSON.stringify([...unmatchedCodes]));
+          }
+          console.log('Rapprochement complet : ' + matchedRows + '/' + (csvRows.length - 1) + ' lignes (100 %).');
           NODE
       - name: Validate Guelma geographic data
         run: |
