@@ -224,7 +224,7 @@ $("demo").addEventListener("click",()=>{records=[];if(mappingRows.length)buildMa
 drawMap();
 fetch("./guelma-geo.json").then(r=>{if(!r.ok)throw Error("référentiel géographique absent");return r.json()}).then(data=>{
  GEO=data.communes.map(x=>({code:x.code,name:x.name,lat:x.lat,lon:x.lon}));
- GEO_GEOMETRY=data.geometry;
+ GEO_GEOMETRY=data.wilaya?.geometry||null;
  const mappingResult=mappingRows.length?buildMapping():null;
  if(records.length)refresh();else drawMap();
  $("status").textContent=mappingResult?mappingResult.count+" codes commune · "+mappingResult.agencies+" agences · "+mappingResult.ignored+" lignes hors référentiel.":"Référentiel Guelma chargé : "+GEO.length+" communes.";
