@@ -1,6 +1,6 @@
 # Analyse commerciale — Wilaya de Guelma
 
-Application statique d'analyse des créances par commune. Les données du portefeuille sont lues localement dans le navigateur : aucun fichier client ni montant n'est transmis à un serveur ou stocké dans ce dépôt.
+Application statique d'analyse des créances par commune. Les fichiers sélectionnés dans l'interface sont traités localement dans le navigateur et ne sont pas téléversés par l'application. Attention : le CSV de référence est actuellement présent dans ce dépôt public ; il est donc accessible au téléchargement tant qu'il y reste.
 
 ## Mise en service
 
