@@ -9,11 +9,11 @@ Application statique d'analyse des créances par commune. Les données du portef
 3. Charger **code commune agence guelma.xlsx** dans le second champ.
 4. Contrôler le nombre de lignes sans correspondance affiché sous le tableau.
 
-Le rapprochement utilise les quatre premiers chiffres de **Référence Lieux** comme code agence, puis la table de correspondance pour retrouver le code commune géographique du référentiel Guelma (wilaya 24). Si les en-têtes du classeur diffèrent des intitulés usuels « code agence » et « code commune », l'application signale les colonnes détectées plutôt que d'effectuer une jointure incertaine.
+Le rapprochement utilise les quatre premiers chiffres de **Référence Lieux** comme code agence, puis la table de correspondance pour retrouver le code commune géographique du référentiel Guelma (wilaya 24). Les lignes sans référence ou sans code de correspondance sont conservées dans le diagnostic des non-rapprochés, au lieu d'être supprimées silencieusement. Si les en-têtes du classeur diffèrent des intitulés usuels « code agence » et « code commune », l'application signale les colonnes détectées plutôt que d'effectuer une jointure incertaine.
 
 ## Fonctions
 
-- Indicateurs : montant total, clients distincts, nombre de lignes de créance et montant moyen par client.
+- Indicateurs distincts : montant total du CSV, montant rapproché, montant non rapproché, débiteurs rapprochés, nombre de créances et montant moyen par débiteur rapproché.
 - Agrégation communale : nombre de clients, créances, montant et part du total.
 - Carte géographique de la wilaya 24 : contour réel extrait du GeoJSON de `redatest/algeria-geo`, avec les 34 communes positionnées à partir de leurs coordonnées de référence. Les cercles sont proportionnels au montant des créances.
 - Classement des dix communes les plus importantes.
@@ -24,7 +24,8 @@ Le rapprochement utilise les quatre premiers chiffres de **Référence Lieux** c
 - **Attention confidentialité :** `PorteFeuilles(2).csv` est actuellement présent à la racine du dépôt. Le dépôt étant public, ce fichier est téléchargeable par toute personne ayant accès au dépôt, indépendamment du traitement local dans le navigateur. Ne pas conserver de données nominatives ou commerciales dans un dépôt public.
 - Lorsqu'un fichier CSV est sélectionné dans l'application, il est analysé dans la mémoire du navigateur uniquement ; cela ne protège pas un fichier déjà publié dans le dépôt.
 - La bibliothèque SheetJS est chargée depuis jsDelivr pour lire le classeur Excel ; une connexion Internet est donc nécessaire pour cette lecture.
-- Les montants non appariés sont exclus des agrégats communaux et signalés dans le contrôle qualité.
+- Les montants non rapprochés sont isolés : ils ne sont pas intégrés aux agrégats communaux, mais restent inclus dans le total du portefeuille. Le contrôle qualité indique les lignes rapprochées/non rapprochées et les montants correspondants.
+- Deux exports sont disponibles : les agrégats communaux (en respectant les filtres actifs) et le détail des créances non rapprochées, avec leurs références et adresses pour faciliter le contrôle.
 - Le fichier `guelma-geo.json` embarque uniquement le polygone de la wilaya 24 et les 34 points communaux extraits de [redatest/algeria-geo](https://github.com/redatest/algeria-geo). Il permet d'afficher la carte sans requête externe au chargement.
 
 ## Publication
