@@ -188,7 +188,8 @@ $("demo").addEventListener("click",()=>{records=[];mapCodes.clear();let demo=[["
 drawMap();
 fetch("./guelma-geo.json").then(r=>{if(!r.ok)throw Error("référentiel géographique absent");return r.json()}).then(data=>{
  GEO=data.communes.map(x=>({code:x.code,name:x.name,lat:x.lat,lon:x.lon}));
- GEO_GEOMETRY=data.geometry;\n const mappingResult=mappingRows.length?buildMapping():null;
+ GEO_GEOMETRY=data.geometry;
+ const mappingResult=mappingRows.length?buildMapping():null;
  if(records.length)refresh();else drawMap();
  $("status").textContent=mappingResult?mappingResult.count+" codes commune rapprochés · "+mappingResult.ignored+" libellés hors référentiel.":"Référentiel Guelma chargé : "+GEO.length+" communes.";
 }).catch(err=>{$("status").textContent="Erreur référentiel géographique : "+err.message;});
