@@ -24,7 +24,7 @@ jobs:
           const source = html.slice(start + 8, end);
           try { new Function(source); }
           catch (error) { throw new Error('Erreur de syntaxe JavaScript : ' + error.message); }
-          console.log(scripts.length + ' script(s) JavaScript : syntaxe valide.');
+          console.log('Script JavaScript intégré : syntaxe valide.');
           NODE
       - name: Validate Guelma geographic data
         run: |
