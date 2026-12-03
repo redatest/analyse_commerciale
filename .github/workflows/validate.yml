@@ -146,6 +146,8 @@ jobs:
           }
           console.log('Rapprochement du CSV réel : ' + matchedRows + '/' + (csvRows.length - 1) + ' lignes (' + (100 * matchedRows / (csvRows.length - 1)).toFixed(2) + '%).');
           console.log('Codes source sans commune Guelma : ' + JSON.stringify([...unmatchedCodes].slice(0, 25)));
+          const missingRows = rows.slice(1).filter(row => unmatchedCodes.has(String(row[codeIndex] ?? '').trim().replace(/\.0$/, '').replace(/[^0-9]/g, '').padStart(5, '0')));
+          console.log('Libellés du classeur pour les codes manquants : ' + JSON.stringify(missingRows.map(row => [row[codeIndex], row[labelIndex]])));
           NODE
       - name: Validate Guelma geographic data
         run: |
