@@ -50,9 +50,38 @@ const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('fr-F
 function parseCSV(s){s=s.replace(/^\uFEFF/,"");let out=[],row=[],v="",q=false;for(let i=0;i<s.length;i++){let c=s[i];if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}else if((c===','||c===';'||c==='\t')&&!q){row.push(v);v=""}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))out.push(row);row=[];v=""}else v+=c}row.push(v);if(row.some(x=>x.trim()))out.push(row);return out}
 function norm(s){return String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9ء-ي]/g,"")}
 function num(s){let t=String(s??"").replace(/\s/g,"").replace(/[^0-9,.-]/g,"");if(t.includes(",")&&!t.includes("."))t=t.replace(",",".");else t=t.replace(/,/g,"");return Number(t)||0}
-function findCol(headers,terms){let n=headers.map(norm);for(const term of terms){let i=n.findIndex(x=>x.includes(norm(term)));if(i>=0)return i}return -1}
-function parsePortfolio(text){let rows=parseCSV(text);if(rows.length<2)throw Error("CSV vide ou illisible");let h=rows[0];let ci=findCol(h,["Numero Client","Numéro Client"]),ri=findCol(h,["Référence Lieux","Reference Lieux"]),ai=findCol(h,["Montant (en DA)","Montant"]),ni=findCol(h,["Intitulé Client","Intitule Client"]),qi=findCol(h,["Nombre Creance","Nombre Créance"]);if(ai<0||ri<0)throw Error("Colonnes Référence Lieux / Montant introuvables");records=rows.slice(1).map(r=>({client:r[ci]||"",name:r[ni]||"",ref:r[ri]||"",amount:num(r[ai]),claims:qi>=0?num(r[qi]):1})).filter(r=>r.ref);refresh()}
-async function parseMapping(file){if(!file)return;let rows;if(/\.csv$/i.test(file.name)){rows=parseCSV(await file.text())}else{if(!window.XLSX)throw Error("Lecture Excel indisponible : vérifiez la connexion au chargement de la bibliothèque XLSX.");let wb=XLSX.read(await file.arrayBuffer(),{type:"array"});let sheet=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""})}if(rows.length<2)throw Error("Classeur de correspondance vide");let headers=rows[0].map(String);let codeA=findCol(headers,["code agence","code commune agence","code localite","code localité","code lieu","code"]);let codeG=headers.findIndex((h,i)=>i!==codeA&&norm(h).includes("codecommune"));if(codeG<0)codeG=headers.findIndex((h,i)=>i!==codeA&&norm(h).includes("commune"));let name=findCol(headers,["commune","libelle commune","nom commune"]);if(codeA<0||codeG<0){$("quality").textContent="Correspondance à configurer : colonnes détectées = "+headers.join(" | ");throw Error("Impossible d'identifier automatiquement les colonnes code agence et code commune. Vérifiez les en-têtes du classeur.");}mapCodes.clear();for(let r of rows.slice(1)){let a=String(r[codeA]??"").trim(),g=String(r[codeG]??"").trim();if(a&&g)mapCodes.set(a.padStart(4,"0"),g.padStart(4,"0"))}return {count:mapCodes.size,headers,nameCol:name}}
+function findCol(headers,terms,exclude=[]){
+ const n=headers.map(x=>norm(x)),t=terms.map(norm),ex=exclude.map(norm);
+ let i=n.findIndex(x=>t.includes(x)&&!ex.some(e=>x.includes(e)));
+ if(i>=0)return i;
+ return n.findIndex(x=>t.some(y=>x.includes(y))&&!ex.some(e=>x.includes(e)));
+}
+function cleanCode(v){return String(v??"").trim().replace(/\\.0$/,"").replace(/[^0-9]/g,"")}
+function findMappingColumns(headers){
+ return {
+  agency:findCol(headers,["code agence","code agence source","code lieu","code localite","code localité"],["commune"]),
+  commune:findCol(headers,["code commune geographique","code commune géographique","code commune","code geographique commune","code géographique commune"],["agence"])
+ };
+}
+function parsePortfolio(text){
+ let rows=parseCSV(text);if(rows.length<2)throw Error("CSV vide ou illisible");
+ const h=rows[0],ci=findCol(h,["numero client","numéro client"]),ri=findCol(h,["référence lieux","reference lieux"]),ai=findCol(h,["montant (en da)","montant"]),ni=findCol(h,["intitulé client","intitule client"]),qi=findCol(h,["nombre creance","nombre créance"]);
+ if(ai<0||ri<0)throw Error("Colonnes Référence Lieux / Montant introuvables");
+ records=rows.slice(1).filter(r=>r.some(v=>String(v??"").trim())).map(r=>({
+  client:ci>=0?String(r[ci]??"").trim():"",
+  name:ni>=0?String(r[ni]??"").trim():"",
+  ref:String(r[ri]??"").trim(),
+  amount:num(r[ai]),
+  claims:qi>=0&&String(r[qi]??"").trim()?num(r[qi]):1
+ }));
+ refresh();
+}
+async function parseMapping(file){if(!file)return;let rows;if(/\.csv$/i.test(file.name)){rows=parseCSV(await file.text())}else{if(!window.XLSX)throw Error("Lecture Excel indisponible : vérifiez la connexion au chargement de la bibliothèque XLSX.");let wb=XLSX.read(await file.arrayBuffer(),{type:"array"});let sheet=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""})}if(rows.length<2)throw Error("Classeur de correspondance vide");let headers=rows[0].map(String),cols=findMappingColumns(headers),codeA=cols.agency,codeG=cols.commune,name=findCol(headers,["libelle commune","libellé commune","nom commune","commune"],["code"]);
+ if(codeA<0||codeG<0||codeA===codeG){$("quality").textContent="Colonnes détectées : "+headers.join(" | ");throw Error("Colonnes de correspondance non identifiées sans ambiguïté. En-têtes : "+headers.join(" | "));}
+ mapCodes.clear();
+ for(let r of rows.slice(1)){let a=cleanCode(r[codeA]),g=cleanCode(r[codeG]);if(a&&g)mapCodes.set(a.padStart(4,"0"),g.padStart(4,"0"))}
+ if(!mapCodes.size)throw Error("Aucune correspondance exploitable trouvée dans le classeur.");
+ return {count:mapCodes.size,headers,nameCol:name}}
 function refresh(){const sums=new Map();let unmatched=0;const matchedClients=new Set();for(const r of records){let raw=String(r.ref).replace(/\D/g,"").slice(0,4).padStart(4,"0");let code=mapCodes.get(raw)||(/^24(0[1-9]|[123][0-9])$/.test(raw)?raw:null);if(!code||!GEO.some(g=>g.code===code)){unmatched++;continue}if(r.client)matchedClients.add(r.client);let a=sums.get(code)||{amount:0,claims:0,clients:new Set()};a.amount+=r.amount;a.claims+=r.claims;if(r.client)a.clients.add(r.client);sums.set(code,a)}aggregates=GEO.map(g=>{let a=sums.get(g.code)||{amount:0,claims:0,clients:new Set()};return {...g,amount:a.amount,claims:a.claims,clients:a.clients.size}});totalAmount=aggregates.reduce((s,x)=>s+x.amount,0);let claimsTotal=aggregates.reduce((s,x)=>s+x.claims,0);$("total").textContent=money(totalAmount);$("debtors").textContent=fmt(matchedClients.size);$("claims").textContent=fmt(claimsTotal);$("average").textContent=money(matchedClients.size?totalAmount/matchedClients.size:0);$("totalSub").textContent=fmt(aggregates.reduce((s,x)=>s+x.claims,0))+" créances comptabilisées";$("quality").textContent=records.length+" lignes lues · "+unmatched+" lignes sans correspondance géographique · "+mapCodes.size+" codes de correspondance chargés. Les montants non appariés ne sont pas inclus dans la carte ni les agrégats communaux.";render()}
 function render(){let data=[...aggregates].filter(x=>!selected||x.code===selected);let term=norm($("search").value);if(term)data=data.filter(x=>norm(x.name).includes(term)||x.code.includes(term));let sort=$("sort").value;data.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="count"?b.claims-a.claims:b.amount-a.amount);$("rows").innerHTML=data.map(x=>'<tr><td>'+x.code+'</td><td>'+x.name+'</td><td class="num">'+fmt(x.clients)+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td><td class="num">'+(totalAmount?(x.amount/totalAmount*100).toFixed(2):"0.00")+' %</td></tr>').join("")||'<tr><td colspan="6" class="empty">Aucun résultat.</td></tr>';let sel=$("communeFilter");let old=sel.value;sel.innerHTML='<option value="">Toutes les communes</option>'+GEO.map(x=>'<option value="'+x.code+'">'+x.name+'</option>').join("");sel.value=selected||old;let top=[...aggregates].sort((a,b)=>b.amount-a.amount).slice(0,10),max=Math.max(1,...top.map(x=>x.amount));$("bars").innerHTML=top.map(x=>'<div class="barrow"><div class="barname" title="'+x.name+'">'+x.name+'</div><div class="track"><div class="fill" style="width:'+(x.amount/max*100)+'%"></div></div><div class="barval">'+fmt(x.amount)+' DA</div></div>').join("");drawMap()}
 function drawMap(){
