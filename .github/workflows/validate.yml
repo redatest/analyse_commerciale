@@ -1,0 +1,40 @@
+name: Validate application
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate embedded JavaScript
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+            .map(match => match[1].trim())
+            .filter(Boolean);
+          if (!scripts.length) throw new Error('Aucun script JavaScript intégré détecté.');
+          scripts.forEach((source, index) => {
+            try { new Function(source); }
+            catch (error) { throw new Error('Erreur JavaScript dans le script ' + (index + 1) + ': ' + error.message); }
+          });
+          console.log(scripts.length + ' script(s) JavaScript : syntaxe valide.');
+          NODE
+      - name: Validate Guelma geographic data
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const geo = JSON.parse(fs.readFileSync('guelma-geo.json', 'utf8'));
+          if (geo.wilaya?.code !== '24') throw new Error('Le référentiel ne cible pas la wilaya 24.');
+          if (!Array.isArray(geo.communes) || geo.communes.length !== 34) throw new Error('Le référentiel doit contenir 34 communes.');
+          if (geo.geometry?.type !== 'Polygon') throw new Error('Le contour de la wilaya doit être un Polygon GeoJSON.');
+          console.log('Référentiel Guelma valide : 34 communes et contour Polygon.');
+          NODE
