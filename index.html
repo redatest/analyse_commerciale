@@ -45,7 +45,7 @@ main{max-width:1440px;margin:auto;padding:22px}.toolbar,.panel,.kpi{background:v
  <div class="tablewrap"><table><thead><tr><th>Code commune</th><th>Commune</th><th>Agence(s)</th><th class="right">Débiteurs</th><th class="right">Créances</th><th class="right">Montant (DA)</th><th class="right">Part du rapproché</th></tr></thead><tbody id="rows"><tr><td colspan="7" class="empty">En attente des fichiers sources.</td></tr></tbody></table></div>
  <div class="foot" id="quality">Le rapprochement sera effectué à partir des codes, jamais du seul libellé.</div>
 </section>
-<p class="foot">Référentiels géographiques : <a href="https://github.com/redatest/algeria-geo" target="_blank" rel="noopener">redatest/algeria-geo</a> pour les coordonnées et <a href="https://github.com/AbdeldjalilChougui/dz-geodata" target="_blank" rel="noopener">dz-geodata</a> pour les limites polygonales (OpenStreetMap, ODbL). Wilaya 24 — Guelma. Les montants et identités restent dans la session locale du navigateur.</p>
+<p class="foot">Référentiels géographiques : <a href="https://github.com/redatest/algeria-geo" target="_blank" rel="noopener">redatest/algeria-geo</a> (référentiel communal, coordonnées et contour GeoJSON de la wilaya 24) et <a href="https://github.com/AbdeldjalilChougui/dz-geodata" target="_blank" rel="noopener">dz-geodata</a> (limites polygonales complémentaires des 34 communes, source OpenStreetMap/ODbL). Wilaya 24 — Guelma. Les montants et identités restent dans la session locale du navigateur.</p>
 </main>
 <script>
 let GEO=[];let GEO_GEOMETRY=null;let COMMUNE_FEATURES=[];
@@ -200,7 +200,8 @@ function drawMap(){
  }).join("");
  const agencyLegend=[...new Set(mapAgencies.values())].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  $("mapLegend").innerHTML=agencyLegend.map(a=>'<span><i class="agencydot" style="background:'+agencyColor(a)+'"></i>Agence '+a+'</span>').join("")+'<span><i class="agencydot" style="background:#7c8794"></i>Multi-agences</span><span><i class="agencydot" style="background:#cbd5dc"></i>Sans agence</span>';
- svg.innerHTML='<rect width="'+W+'" height="'+H+'" fill="#f8fafb"/>'+features+dots+'<text x="20" y="'+(H-14)+'" style="font-size:11px;stroke:none;fill:#71808a">Wilaya 24 · 34 limites communales · montants en cercles</text>';
+ const wilayaOutline='<path class="wilaya-outline" d="'+geometryPath(GEO_GEOMETRY)+'" fill="none" stroke="#243746" stroke-width="3.2" stroke-linejoin="round" stroke-dasharray="7 3" pointer-events="none"></path>';
+ svg.innerHTML='<rect width="'+W+'" height="'+H+'" fill="#f8fafb"/>'+features+dots+wilayaOutline+'<text x="20" y="'+(H-14)+'" style="font-size:11px;stroke:none;fill:#71808a">Wilaya 24 · limites communales · contour wilaya algeria-geo · montants en cercles</text>';
  svg.querySelectorAll(".commune-shape,.dot").forEach(el=>el.addEventListener("click",()=>{selected=selected===el.dataset.code?"":el.dataset.code;$("communeFilter").value=selected;render()}));
 }
 $("portfolio").addEventListener("change",async e=>{try{let f=e.target.files[0];if(f){parsePortfolio(await f.text());$("status").textContent="Portefeuille chargé."}}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
