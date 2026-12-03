@@ -144,10 +144,8 @@ async function parseMapping(file){
  return buildMapping();
 }
 function billingGroup(ref){const digits=cleanCode(ref);return digits.length>=7?digits.slice(5,7):""}
-function filteredRecords(){
- const group=$("billingGroup").value,amin=$("amountMin").value,amax=$("amountMax").value,cmin=$("claimsMin").value,cmax=$("claimsMax").value;
- return records.filter(r=>{const g=billingGroup(r.ref);if(group&&g!==group)return false;if(amin!==""&&r.amount<num(amin))return false;if(amax!==""&&r.amount>num(amax))return false;if(cmin!==""&&r.claims<num(cmin))return false;if(cmax!==""&&r.claims>num(cmax))return false;return true});
-}
+function filteredRecords(){return records}
+
 function refresh(){
  const active=filteredRecords();const sums=new Map(),agencySums=new Map(),matchedClients=new Set();unmatchedRows=0;unmatchedAmount=0;matchedClaims=0;
  portfolioTotal=active.reduce((sum,r)=>sum+r.amount,0);
@@ -176,7 +174,31 @@ function refresh(){
  $("quality").textContent=fmt(records.length)+" lignes lues · "+fmt(records.length-unmatchedRows)+" rapprochées · "+fmt(unmatchedRows)+" non rapprochées · "+money(totalAmount)+" ventilés sur "+money(portfolioTotal)+". "+fmt(mapCodes.size)+" codes commune · "+fmt(mapAgencies.size)+" codes agence · "+fmt(new Set(mapAgencies.values()).size)+" agences chargées.";
  render();
 }
-function getVisibleAggregates(){let data=[...aggregates].filter(x=>(!selected||x.code===selected)&&(!selectedAgency||(communeAgencies.get(x.code)?.has(selectedAgency))));let term=norm($("search").value);if(term)data=data.filter(x=>norm(x.name).includes(term)||x.code.includes(term));let sort=$("sort").value;data.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="count"?b.claims-a.claims:b.amount-a.amount);return data}
+function getVisibleAggregates(){
+ const group=$("billingGroup").value,amin=$("amountMin").value,amax=$("amountMax").value,cmin=$("claimsMin").value,cmax=$("claimsMax").value;
+ const detailAgency=$("agencyFilter").value,commune=$("communeFilter").value,term=norm($("search").value);
+ let data;
+ if(group){
+  const sums=new Map();
+  for(const r of records){
+   if(billingGroup(r.ref)!==group)continue;
+   const raw=cleanCode(r.ref).slice(0,5).padStart(5,"0"),code=mapCodes.get(raw);
+   if(!code)continue;
+   const a=sums.get(code)||{amount:0,claims:0,clients:new Set()};
+   a.amount+=r.amount;a.claims+=r.claims;if(r.client)a.clients.add(r.client);sums.set(code,a);
+  }
+  data=GEO.map(g=>{const a=sums.get(g.code)||{amount:0,claims:0,clients:new Set()};return {...g,amount:a.amount,claims:a.claims,clients:a.clients.size}});
+ }else data=[...aggregates];
+ data=data.filter(x=>(!selected||x.code===selected)&&(!commune||x.code===commune)&&(!detailAgency||(communeAgencies.get(x.code)?.has(detailAgency))));
+ if(term)data=data.filter(x=>norm(x.name).includes(term)||x.code.includes(term));
+ if(amin!=="")data=data.filter(x=>x.amount>=num(amin));
+ if(amax!=="")data=data.filter(x=>x.amount<=num(amax));
+ if(cmin!=="")data=data.filter(x=>x.claims>=num(cmin));
+ if(cmax!=="")data=data.filter(x=>x.claims<=num(cmax));
+ const sort=$("sort").value;
+ data.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="count"?b.claims-a.claims:b.amount-a.amount);
+ return data;
+}
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const agencyPalette=['#d7e9f7','#fce5c9','#d9f1e8','#e9def8','#f7dce1','#d7eff3','#e7efcf','#eadcf5','#f8e8cf','#e2e8ef','#d5eee9','#f5dce5'];
 function agencyColor(code){const keys=[...new Set([...mapAgencies.values()].filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));const i=keys.indexOf(String(code));return i<0?'#e7edf2':agencyPalette[i%agencyPalette.length]}
@@ -186,7 +208,7 @@ function showMapTooltip(g,event){const tip=$("mapTooltip");tip.innerHTML=tooltip
 function hideMapTooltip(){$("mapTooltip").style.display="none"}
 function aggregateCreditors(scope,scopeCode){
  const grouped=new Map();
- for(const r of filteredRecords()){
+ for(const r of records){
   const raw=cleanCode(r.ref).slice(0,5).padStart(5,"0"),commune=mapCodes.get(raw),agency=mapAgencies.get(raw);
   if(!commune)continue;
   if(scope==="agency"&&agency!==scopeCode)continue;
@@ -279,8 +301,8 @@ $("topAgencySort").addEventListener("change",()=>renderCreditorRows("topAgencyRo
 $("topCommuneFilter").addEventListener("change",e=>renderCreditorRows("topCommuneRows","commune",e.target.value,$("topCommuneSort").value));
 $("topCommuneSort").addEventListener("change",()=>renderCreditorRows("topCommuneRows","commune",$("topCommuneFilter").value,$("topCommuneSort").value));
 $("portfolio").addEventListener("change",async e=>{try{let f=e.target.files[0];if(f){parsePortfolio(await f.text());$("status").textContent="Portefeuille chargé."}}catch(err){$("status").textContent=err.message;$("status").style.color="#c44e52"}});
-["amountMin","amountMax","claimsMin","claimsMax"].forEach(id=>$(id).addEventListener("input",refresh));$("billingGroup").addEventListener("change",refresh);
-$("search").addEventListener("input",render);$("sort").addEventListener("change",render);$("communeFilter").addEventListener("change",e=>{selected=e.target.value;render()});$("agencyFilter").addEventListener("change",e=>{selectedAgency=e.target.value;render()});
+["amountMin","amountMax","claimsMin","claimsMax","search"].forEach(id=>$(id).addEventListener("input",render));
+["billingGroup","sort","communeFilter","agencyFilter"].forEach(id=>$(id).addEventListener("change",render));
 $("exportUnmatched").addEventListener("click",()=>{
  const lines=[["Numero Client","Intitulé Client","Référence Lieux","Adresse lieux","Montant DA","Nombre Creance","Diagnostic"]];
  const validCodes=new Set(GEO.map(g=>g.code));
