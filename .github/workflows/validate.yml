@@ -57,6 +57,43 @@ jobs:
           if (rows.length < 2) throw new Error('Le CSV ne contient aucune ligne de données.');
           console.log('CSV de référence valide : ' + (rows.length - 1) + ' lignes, 6 colonnes attendues.');
           NODE
+      - name: Validate commune mapping workbook
+        run: |
+          npm install --no-save --no-package-lock xlsx@0.18.5
+          node <<'NODE'
+          const XLSX = require('xlsx');
+          const fs = require('fs');
+          const workbook = XLSX.readFile('code commune agence guelma.xlsx');
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          if (rows.length < 2) throw new Error('Classeur de correspondance vide.');
+          const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const headers = rows[0].map(String), normalized = headers.map(norm);
+          const findCol = (terms, exclude = []) => {
+            const t = terms.map(norm), ex = exclude.map(norm);
+            let i = normalized.findIndex(x => t.includes(x) && !ex.some(e => x.includes(e)));
+            if (i >= 0) return i;
+            return normalized.findIndex(x => t.some(y => x.includes(y)) && !ex.some(e => x.includes(e)));
+          };
+          const agency = findCol(['code agence','code agence source','code lieu','code localite','code localité','code commune agence']);
+          const commune = findCol(['code commune geographique','code commune géographique','code commune','code geographique commune','code géographique commune'], ['agence']);
+          if (agency < 0 || commune < 0 || agency === commune) {
+            throw new Error('Colonnes agence/commune non détectées. En-têtes : ' + headers.join(' | '));
+          }
+          const mappings = new Map();
+          for (const row of rows.slice(1)) {
+            const a = String(row[agency] ?? '').trim().replace(/\.0$/, '').replace(/[^0-9]/g, '');
+            const c = String(row[commune] ?? '').trim().replace(/\.0$/, '').replace(/[^0-9]/g, '');
+            if (a && c) mappings.set(a.padStart(4, '0'), c.padStart(4, '0'));
+          }
+          if (!mappings.size) throw new Error('Aucune correspondance valide dans le classeur.');
+          const geo = JSON.parse(fs.readFileSync('guelma-geo.json', 'utf8'));
+          const valid = new Set(geo.communes.map(x => x.code));
+          const invalid = [...mappings.values()].filter(code => !valid.has(code));
+          if (invalid.length) throw new Error(invalid.length + ' codes commune de correspondance absents du référentiel Guelma.');
+          console.log('Classeur valide : ' + mappings.size + ' codes agence associés à ' + new Set(mappings.values()).size + ' communes.');
+          console.log('En-têtes du classeur : ' + headers.join(' | '));
+          NODE
       - name: Validate Guelma geographic data
         run: |
           node <<'NODE'
