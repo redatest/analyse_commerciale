@@ -45,7 +45,7 @@ main{max-width:1440px;margin:auto;padding:22px}.toolbar,.panel,.kpi{background:v
 </main>
 <script>
 let GEO=[];let GEO_GEOMETRY=null;
-let records=[],mapCodes=new Map(),aggregates=[],totalAmount=0,portfolioTotal=0,unmatchedAmount=0,unmatchedRows=0,matchedClaims=0,selected="";
+let records=[],mappingRows=[],mappingHeaders=[],mapCodes=new Map(),aggregates=[],totalAmount=0,portfolioTotal=0,unmatchedAmount=0,unmatchedRows=0,matchedClaims=0,selected="";
 const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:2}),money=n=>fmt(n)+" DA";
 function parseCSV(s){s=s.replace(/^\uFEFF/,"");let out=[],row=[],v="",q=false;for(let i=0;i<s.length;i++){let c=s[i];if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}else if((c===','||c===';'||c==='\t')&&!q){row.push(v);v=""}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))out.push(row);row=[];v=""}else v+=c}row.push(v);if(row.some(x=>x.trim()))out.push(row);return out}
 function norm(s){return String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9ء-ي]/g,"")}
@@ -82,12 +82,46 @@ function parsePortfolio(text){
  }));
  refresh();
 }
-async function parseMapping(file){if(!file)return;let rows;if(/\.csv$/i.test(file.name)){rows=parseCSV(await file.text())}else{if(!window.XLSX)throw Error("Lecture Excel indisponible : vérifiez la connexion au chargement de la bibliothèque XLSX.");let wb=XLSX.read(await file.arrayBuffer(),{type:"array"});let sheet=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""})}if(rows.length<2)throw Error("Classeur de correspondance vide");let headers=rows[0].map(String),cols=findMappingColumns(headers),codeA=cols.agency,codeG=cols.commune,name=findCol(headers,["libelle commune","libellé commune","nom commune","commune"],["code"]);
- if(codeA<0||codeG<0||codeA===codeG){$("quality").textContent="Colonnes détectées : "+headers.join(" | ");throw Error("Colonnes de correspondance non identifiées sans ambiguïté. En-têtes : "+headers.join(" | "));}
+function buildMapping(){
  mapCodes.clear();
- for(let r of rows.slice(1)){let a=cleanCode(r[codeA]),g=cleanCode(r[codeG]);if(a&&g)mapCodes.set(a.padStart(4,"0"),g.padStart(4,"0"))}
- if(!mapCodes.size)throw Error("Aucune correspondance exploitable trouvée dans le classeur.");
- return {count:mapCodes.size,headers,nameCol:name}}
+ if(!GEO.length||!mappingRows.length)return {count:0,ignored:0,waiting:!GEO.length};
+ const codeIndex=findCol(mappingHeaders,["code commune"],["agence"]);
+ const labelIndex=findCol(mappingHeaders,["libelle","libellé","nom commune"],["code","agence"]);
+ if(codeIndex<0||labelIndex<0||codeIndex===labelIndex){
+  throw Error("Le classeur doit contenir les colonnes CODE COMMUNE et LIBELLE. En-têtes détectés : "+mappingHeaders.join(" | "));
+ }
+ const byName=new Map(GEO.map(g=>[norm(g.name),g.code]));
+ const aliases={
+  nechmay1:"2402",insandal:"2407",ainsandal:"2407",
+  ouedfragha:"2406",bordjsabath:"2421",hammamnbail:"2422",
+  benimezineancien:"2416",elfedjoudjancien:"2420",
+  boumahraancien:"2431",bouchegoufinden:"2425"
+ };
+ let ignored=0;
+ for(const row of mappingRows){
+  const sourceCode=cleanCode(row[codeIndex]).padStart(5,"0");
+  const label=norm(row[labelIndex]);
+  if(!sourceCode||sourceCode==="00000")continue;
+  const target=byName.get(label)||aliases[label];
+  if(target&&GEO.some(g=>g.code===target))mapCodes.set(sourceCode,target);
+  else ignored++;
+ }
+ if(!mapCodes.size)throw Error("Aucune commune du classeur n'a pu être rapprochée des 34 communes de Guelma.");
+ return {count:mapCodes.size,ignored,waiting:false};
+}
+async function parseMapping(file){
+ if(!file)return;
+ let rows;
+ if(/\.csv$/i.test(file.name))rows=parseCSV(await file.text());
+ else{
+  if(!window.XLSX)throw Error("Lecture Excel indisponible : vérifiez la connexion au chargement de la bibliothèque XLSX.");
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+  rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""});
+ }
+ if(rows.length<2)throw Error("Classeur de correspondance vide.");
+ mappingHeaders=rows[0].map(String);mappingRows=rows.slice(1);
+ return buildMapping();
+}
 function refresh(){
  const sums=new Map(),matchedClients=new Set();unmatchedRows=0;unmatchedAmount=0;matchedClaims=0;
  portfolioTotal=records.reduce((sum,r)=>sum+r.amount,0);
@@ -142,7 +176,7 @@ $("exportUnmatched").addEventListener("click",()=>{
  const lines=[["Numero Client","Intitulé Client","Référence Lieux","Adresse lieux","Montant DA","Nombre Creance","Diagnostic"]];
  const validCodes=new Set(GEO.map(g=>g.code));
  for(const r of records){
-  const raw=cleanCode(r.ref).slice(0,4).padStart(4,"0"),code=mapCodes.get(raw)||(/^24(0[1-9]|[123][0-9])$/.test(raw)?raw:null);
+  const raw=cleanCode(r.ref).slice(0,5).padStart(5,"0"),code=mapCodes.get(raw)||null;
   if(!code||!validCodes.has(code))lines.push([r.client,r.name,r.ref,r.address||"",r.amount,r.claims,r.ref?"Code agence absent du référentiel":"Référence Lieux vide"]);
  }
  const csv="\uFEFF"+lines.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
