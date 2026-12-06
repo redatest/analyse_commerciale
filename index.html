@@ -192,7 +192,6 @@ function getVisibleCreditors(){
   const raw=cleanCode(r.ref).slice(0,5).padStart(5,"0"),commune=mapCodes.get(raw)||null;
   if(!commune||!GEO.some(g=>g.code===commune))continue;
   const agency=mapAgencies.get(raw)||"";
-  if(selected&&commune!==selected)continue;
   if(communeFilter&&commune!==communeFilter)continue;
   if(detailAgency&&agency!==detailAgency)continue;
   const identity=r.client?("id:"+r.client):("name:"+norm(r.name));
@@ -265,7 +264,7 @@ function exportCommuneCreditors(order){
 function render(){
  let data=getVisibleCreditors();
  $("rows").innerHTML=data.map(x=>'<tr><td>'+escapeHtml(x.client)+'</td><td title="'+escapeHtml(x.name)+'">'+escapeHtml(x.name)+'</td><td>'+escapeHtml(x.communes.join(", ")||"—")+'</td><td>'+escapeHtml(x.agencies.map(agencyDisplay).join(", ")||"Non définie")+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td><td class="num">'+(totalAmount?(x.amount/totalAmount*100).toFixed(2):"0.00")+' %</td></tr>').join("")||'<tr><td colspan="7" class="empty">Aucun créancier rapproché pour ces filtres.</td></tr>';
- let sel=$("communeFilter"),old=sel.value;sel.innerHTML='<option value="">Toutes les communes</option>'+GEO.map(x=>'<option value="'+escapeHtml(x.code)+'">'+escapeHtml(x.name)+'</option>').join("");sel.value=selected||old;
+ let sel=$("communeFilter"),old=sel.value;sel.innerHTML='<option value="">Toutes les communes</option>'+GEO.map(x=>'<option value="'+escapeHtml(x.code)+'">'+escapeHtml(x.name)+'</option>').join("");sel.value=old;
  let af=$("agencyFilter"),oldAgency=af.value;const agencies=[...new Set(mapAgencies.values())].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));af.innerHTML='<option value="">Toutes les agences</option>'+agencies.map(a=>'<option value="'+escapeHtml(a)+'">'+escapeHtml(agencyLabel(a))+'</option>').join("");af.value=selectedAgency||oldAgency;
  const top=[...aggregates].sort((a,b)=>b.amount-a.amount).slice(0,10),max=Math.max(1,...top.map(x=>x.amount));$("communeBars").innerHTML=top.map(x=>'<div class="barrow"><div class="barname" title="'+escapeHtml(x.name)+'">'+escapeHtml(x.name)+'</div><div class="track"><div class="fill" style="width:'+(x.amount/max*100)+'%"></div></div><div class="barval">'+fmt(x.amount)+' DA</div></div>').join("")||'<div class="empty">Aucune donnée communale.</div>';
  const at=agencyAggregates.slice(0,10),am=Math.max(1,...at.map(x=>x.amount));$("agencyBars").innerHTML=at.map(x=>'<div class="barrow"><div class="barname">'+escapeHtml(agencyLabel(x.code))+'</div><div class="track"><div class="fill" style="width:'+(x.amount/am*100)+'%;background:'+agencyColor(x.code)+'"></div></div><div class="barval">'+fmt(x.amount)+' DA</div></div>').join("")||'<div class="empty">Aucune agence rapprochée.</div>';
