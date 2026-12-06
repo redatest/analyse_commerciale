@@ -20,7 +20,7 @@ main{max-width:1600px;margin:auto;padding:27px 24px}.toolbar,.panel,.kpi{backgro
 <header><div><h1>Analyse commerciale <span style="color:#f39a50">/</span> Guelma</h1><p>Analyse des créances · Répartition par commune et secteur d'agence</p></div><div class="tag">ANALYSE LOCALE · IMPORTS NON TÉLÉVERSÉS</div></header>
 <main>
 <section class="toolbar">
- <div class="field"><label>1 · Portefeuille des créances (CSV)</label><input id="portfolio" type="file" accept=".csv,.txt"><div class="hint">Fichier traité dans le navigateur. Les données ne sont pas téléversées.</div></div>
+ <div class="field"><label>1 · Factures / portefeuille des créances (CSV)</label><input id="portfolio" type="file" accept=".csv,.txt"><div class="hint">Format CSV : code client, Client, Referance, Montant. Une ligne = une facture. Les autres colonnes sont ignorées. Traitement local, sans téléversement.</div></div>
  <div><button class="btn secondary" id="demo" type="button">Charger un aperçu</button><div class="status" id="status"></div></div>
 </section>
 <section class="kpis">
@@ -84,16 +84,26 @@ function findMappingColumns(headers){
 }
 function parsePortfolio(text){
  let rows=parseCSV(text);if(rows.length<2)throw Error("CSV vide ou illisible");
- const h=rows[0],ci=findCol(h,["numero client","numéro client"]),ri=findCol(h,["référence lieux","reference lieux"]),ai=findCol(h,["montant (en da)","montant"]),ni=findCol(h,["intitulé client","intitule client"]),di=findCol(h,["adresse lieux","adresse"]),qi=findCol(h,["nombre creance","nombre créance"]);
- if(ai<0||ri<0)throw Error("Colonnes Référence Lieux / Montant introuvables");
+ const h=rows[0];
+ // Nouveau format : une ligne par facture. Les champs de statut, paiement,
+ // annulation, règlement et actions sont volontairement ignorés.
+ const ci=findCol(h,["code client","numero client","numéro client"]);
+ const ni=findCol(h,["client","intitulé client","intitule client"]);
+ const ri=findCol(h,["referance","référence","reference","référence lieux","reference lieux"]);
+ const ai=findCol(h,["montant","montant (en da)"]);
+ const di=findCol(h,["adresse lieux","adresse"]);
+ if(ai<0||ri<0)throw Error("Colonnes Referance / Montant introuvables dans le CSV.");
+ if(ci<0)throw Error("Colonne code client introuvable dans le CSV.");
+ if(ni<0)throw Error("Colonne Client introuvable dans le CSV.");
  records=rows.slice(1).filter(r=>r.some(v=>String(v??"").trim())).map(r=>({
-  client:ci>=0?String(r[ci]??"").trim():"",
-  name:ni>=0?String(r[ni]??"").trim():"",
+  client:String(r[ci]??"").trim(),
+  name:String(r[ni]??"").trim(),
   address:di>=0?String(r[di]??"").trim():"",
   ref:String(r[ri]??"").trim(),
   amount:num(r[ai]),
-  claims:qi>=0&&String(r[qi]??"").trim()?num(r[qi]):1
+  claims:1
  }));
+ if(!records.length)throw Error("Aucune facture exploitable dans le CSV.");
  refresh();
 }
 function buildMapping(){
