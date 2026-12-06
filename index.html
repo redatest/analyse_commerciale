@@ -198,7 +198,7 @@ function getVisibleCreditors(){
   const identity=r.client?("id:"+r.client):("name:"+norm(r.name));
   if(!identity||identity==="name:")continue;
   const item=grouped.get(identity)||{client:r.client||"—",name:r.name||"Créancier sans intitulé",amount:0,claims:0,lines:0,communes:new Set(),agencies:new Set()};
-  item.amount+=r.amount;item.claims+=r.claims;item.lines++;item.communeCodes.add?.(commune);
+  item.amount+=r.amount;item.claims+=r.claims;item.lines++;
   item.communes.add(commune);if(agency)item.agencies.add(agency);
   if(!item.name&&r.name)item.name=r.name;
   grouped.set(identity,item);
