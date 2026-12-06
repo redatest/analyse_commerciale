@@ -47,9 +47,9 @@ main{max-width:1600px;margin:auto;padding:27px 24px}.toolbar,.panel,.kpi{backgro
  <article class="panel"><div class="ranking-head"><h2>Top 50 des créanciers par commune</h2><select class="ranking-sort" id="topCommuneSort" aria-label="Tri par montant"><option value="desc">Montant décroissant</option><option value="asc">Montant croissant</option></select><select class="ranking-sort" id="topCommuneClaimsSort" aria-label="Tri par nombre de créances"><option value="">Créances : ordre normal</option><option value="desc">Créances décroissantes</option><option value="asc">Créances croissantes</option></select><select id="topCommuneFilter" aria-label="Choisir une commune"><option value="">Sélectionner une commune</option></select></div><div class="hint">Classement par montant cumulé · créancier identifié par numéro client.</div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>N° client</th><th>Créancier</th><th class="right">Créances</th><th class="right">Montant (DA)</th></tr></thead><tbody id="topCommuneRows"><tr><td colspan="5" class="empty">Sélectionnez une commune après chargement des données.</td></tr></tbody></table></div></article>
 </section>
 <section class="panel">
- <h2>Détail des communes <span class="sub">· agrégats et rapprochement</span></h2>
- <div class="table-actions"><span class="hint">Filtres intégrés aux colonnes · appliqués à tout le tableau de bord</span><div><button class="btn" id="export">Exporter communes</button> <button class="btn secondary" id="exportUnmatched">Exporter non rapprochés</button></div></div>
- <div class="tablewrap"><table><thead><tr><th>Code commune</th><th>Commune</th><th>Agence(s)</th><th class="right">Débiteurs</th><th class="right">Créances</th><th class="right">Montant (DA)</th><th class="right">Part du rapproché</th></tr><tr class="column-filters"><th><label>Groupe facturation</label><select id="billingGroup"><option value="">Tous</option></select></th><th><label>Commune</label><input id="search" placeholder="Rechercher…" autocomplete="off"><select id="communeFilter"><option value="">Toutes</option></select></th><th><label>Agence</label><select id="agencyFilter"><option value="">Toutes</option></select></th><th><label>Tri</label><select id="sort"><option value="amount">Montant ↓</option><option value="count">Créances ↓</option><option value="name">Nom A-Z</option></select></th><th><label>Nombre de créances</label><div class="range-filter"><input id="claimsMin" type="number" min="0" step="1" placeholder="Min"><input id="claimsMax" type="number" min="0" step="1" placeholder="Max"></div></th><th><label>Montant cumulé (DA)</label><div class="range-filter"><input id="amountMin" type="number" min="0" placeholder="Min"><input id="amountMax" type="number" min="0" placeholder="Max"></div></th><th><label>Part</label><span class="filter-note">Calculée</span></th></tr></thead><tbody id="rows"><tr><td colspan="7" class="empty">En attente des fichiers sources.</td></tr></tbody></table></div>
+ <h2>Détail des créanciers <span class="sub">· agrégats par client et rapprochement géographique</span></h2>
+ <div class="table-actions"><span class="hint">Une ligne par créancier (numéro client) · les factures sont cumulées, sans regroupement par agence</span><div><button class="btn" id="export">Exporter créanciers</button> <button class="btn secondary" id="exportUnmatched">Exporter non rapprochés</button></div></div>
+ <div class="tablewrap"><table><thead><tr><th>N° client</th><th>Créancier</th><th>Commune(s)</th><th>Agence(s)</th><th class="right">Créances</th><th class="right">Montant (DA)</th><th class="right">Part du rapproché</th></tr><tr class="column-filters"><th><label>Groupe facturation</label><select id="billingGroup"><option value="">Tous</option></select></th><th><label>Créancier / N° client</label><input id="search" placeholder="Rechercher…" autocomplete="off"></th><th><label>Commune</label><select id="communeFilter"><option value="">Toutes</option></select></th><th><label>Agence</label><select id="agencyFilter"><option value="">Toutes</option></select></th><th><label>Tri</label><select id="sort"><option value="amount">Montant ↓</option><option value="count">Créances ↓</option><option value="name">Créancier A-Z</option></select><div class="range-filter" style="margin-top:6px"><input id="claimsMin" type="number" min="0" step="1" placeholder="Créances min"><input id="claimsMax" type="number" min="0" step="1" placeholder="Créances max"></div></th><th><label>Montant cumulé (DA)</label><div class="range-filter"><input id="amountMin" type="number" min="0" placeholder="Min"><input id="amountMax" type="number" min="0" placeholder="Max"></div></th><th><label>Part</label><span class="filter-note">Calculée</span></th></tr></thead><tbody id="rows"><tr><td colspan="7" class="empty">En attente des fichiers sources.</td></tr></tbody></table></div>
  <div class="foot" id="quality">Le rapprochement sera effectué à partir des codes, jamais du seul libellé.</div>
 </section>
 <div id="mapTooltip" class="map-tooltip" role="status" aria-live="polite"></div><p class="foot">Référentiels géographiques : <a href="https://github.com/redatest/algeria-geo" target="_blank" rel="noopener">redatest/algeria-geo</a> (référentiel communal, coordonnées et contour GeoJSON de la wilaya 24) et <a href="https://github.com/AbdeldjalilChougui/dz-geodata" target="_blank" rel="noopener">dz-geodata</a> (limites polygonales complémentaires des 34 communes, source OpenStreetMap/ODbL). Wilaya 24 — Guelma. Les montants et identités restent dans la session locale du navigateur.</p>
@@ -184,29 +184,33 @@ function refresh(){
  $("quality").textContent=fmt(records.length)+" lignes lues · "+fmt(records.length-unmatchedRows)+" rapprochées · "+fmt(unmatchedRows)+" non rapprochées · "+money(totalAmount)+" ventilés sur "+money(portfolioTotal)+". "+fmt(mapCodes.size)+" codes commune · "+fmt(mapAgencies.size)+" codes agence · "+fmt(new Set(mapAgencies.values()).size)+" agences chargées.";
  render();
 }
-function getVisibleAggregates(){
+function getVisibleCreditors(){
  const group=$("billingGroup").value,amin=$("amountMin").value,amax=$("amountMax").value,cmin=$("claimsMin").value,cmax=$("claimsMax").value;
- const detailAgency=$("agencyFilter").value,commune=$("communeFilter").value,term=norm($("search").value);
- let data;
- if(group){
-  const sums=new Map();
-  for(const r of records){
-   if(billingGroup(r.ref)!==group)continue;
-   const raw=cleanCode(r.ref).slice(0,5).padStart(5,"0"),code=mapCodes.get(raw);
-   if(!code)continue;
-   const a=sums.get(code)||{amount:0,claims:0,clients:new Set()};
-   a.amount+=r.amount;a.claims+=r.claims;if(r.client)a.clients.add(r.client);sums.set(code,a);
-  }
-  data=GEO.map(g=>{const a=sums.get(g.code)||{amount:0,claims:0,clients:new Set()};return {...g,amount:a.amount,claims:a.claims,clients:a.clients.size}});
- }else data=[...aggregates];
- data=data.filter(x=>(!selected||x.code===selected)&&(!commune||x.code===commune)&&(!detailAgency||(communeAgencies.get(x.code)?.has(detailAgency))));
- if(term)data=data.filter(x=>norm(x.name).includes(term)||x.code.includes(term));
+ const detailAgency=$("agencyFilter").value,communeFilter=$("communeFilter").value,term=norm($("search").value),grouped=new Map();
+ for(const r of records){
+  if(group&&billingGroup(r.ref)!==group)continue;
+  const raw=cleanCode(r.ref).slice(0,5).padStart(5,"0"),commune=mapCodes.get(raw)||null;
+  if(!commune||!GEO.some(g=>g.code===commune))continue;
+  const agency=mapAgencies.get(raw)||"";
+  if(selected&&commune!==selected)continue;
+  if(communeFilter&&commune!==communeFilter)continue;
+  if(detailAgency&&agency!==detailAgency)continue;
+  const identity=r.client?("id:"+r.client):("name:"+norm(r.name));
+  if(!identity||identity==="name:")continue;
+  const item=grouped.get(identity)||{client:r.client||"—",name:r.name||"Créancier sans intitulé",amount:0,claims:0,lines:0,communes:new Set(),agencies:new Set()};
+  item.amount+=r.amount;item.claims+=r.claims;item.lines++;item.communeCodes.add?.(commune);
+  item.communes.add(commune);if(agency)item.agencies.add(agency);
+  if(!item.name&&r.name)item.name=r.name;
+  grouped.set(identity,item);
+ }
+ let data=[...grouped.values()].map(x=>({...x,communes:[...x.communes].map(c=>GEO.find(g=>g.code===c)?.name||c).sort(),agencies:[...x.agencies].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}));
+ if(term)data=data.filter(x=>norm(x.client).includes(term)||norm(x.name).includes(term));
  if(amin!=="")data=data.filter(x=>x.amount>=num(amin));
  if(amax!=="")data=data.filter(x=>x.amount<=num(amax));
  if(cmin!=="")data=data.filter(x=>x.claims>=num(cmin));
  if(cmax!=="")data=data.filter(x=>x.claims<=num(cmax));
  const sort=$("sort").value;
- data.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="count"?b.claims-a.claims:b.amount-a.amount);
+ data.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name,"fr"):sort==="count"?b.claims-a.claims:b.amount-a.amount);
  return data;
 }
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -259,8 +263,8 @@ function exportCommuneCreditors(order){
  a.href=url;a.download="top_100_creanciers_"+g.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"_")+"_"+suffix+".xls";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function render(){
- let data=getVisibleAggregates();
- $("rows").innerHTML=data.map(x=>'<tr><td>'+escapeHtml(x.code)+'</td><td>'+escapeHtml(x.name)+'</td><td>'+[...(communeAgencies.get(x.code)||[])].map(escapeHtml).join(', ')+'</td><td class="num">'+fmt(x.clients)+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td><td class="num">'+(totalAmount?(x.amount/totalAmount*100).toFixed(2):"0.00")+' %</td></tr>').join("")||'<tr><td colspan="7" class="empty">Aucun résultat.</td></tr>';
+ let data=getVisibleCreditors();
+ $("rows").innerHTML=data.map(x=>'<tr><td>'+escapeHtml(x.client)+'</td><td title="'+escapeHtml(x.name)+'">'+escapeHtml(x.name)+'</td><td>'+escapeHtml(x.communes.join(", ")||"—")+'</td><td>'+escapeHtml(x.agencies.map(agencyDisplay).join(", ")||"Non définie")+'</td><td class="num">'+fmt(x.claims)+'</td><td class="num">'+money(x.amount)+'</td><td class="num">'+(totalAmount?(x.amount/totalAmount*100).toFixed(2):"0.00")+' %</td></tr>').join("")||'<tr><td colspan="7" class="empty">Aucun créancier rapproché pour ces filtres.</td></tr>';
  let sel=$("communeFilter"),old=sel.value;sel.innerHTML='<option value="">Toutes les communes</option>'+GEO.map(x=>'<option value="'+escapeHtml(x.code)+'">'+escapeHtml(x.name)+'</option>').join("");sel.value=selected||old;
  let af=$("agencyFilter"),oldAgency=af.value;const agencies=[...new Set(mapAgencies.values())].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));af.innerHTML='<option value="">Toutes les agences</option>'+agencies.map(a=>'<option value="'+escapeHtml(a)+'">'+escapeHtml(agencyLabel(a))+'</option>').join("");af.value=selectedAgency||oldAgency;
  const top=[...aggregates].sort((a,b)=>b.amount-a.amount).slice(0,10),max=Math.max(1,...top.map(x=>x.amount));$("communeBars").innerHTML=top.map(x=>'<div class="barrow"><div class="barname" title="'+escapeHtml(x.name)+'">'+escapeHtml(x.name)+'</div><div class="track"><div class="fill" style="width:'+(x.amount/max*100)+'%"></div></div><div class="barval">'+fmt(x.amount)+' DA</div></div>').join("")||'<div class="empty">Aucune donnée communale.</div>';
@@ -351,7 +355,7 @@ $("exportUnmatched").addEventListener("click",()=>{
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="creances_non_rapprochees.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
-$("export").addEventListener("click",()=>{let visible=getVisibleAggregates();let lines=[["Code commune","Commune","Agences","Débiteurs","Créances","Montant DA","Part du montant rapproché %"],...visible.map(x=>[x.code,x.name,[...(communeAgencies.get(x.code)||[])].join(', '),x.clients,x.claims,x.amount,totalAmount?x.amount/totalAmount*100:0])];let csv="\uFEFF"+lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="analyse_creances_guelma.csv";a.click();URL.revokeObjectURL(a.href)});
+$("export").addEventListener("click",()=>{let visible=getVisibleCreditors();let lines=[["Numero client","Créancier","Commune(s)","Agence(s)","Nombre de créances","Montant DA","Part du montant rapproché %"],...visible.map(x=>[x.client,x.name,x.communes.join(", "),x.agencies.map(agencyDisplay).join(", "),x.claims,x.amount,totalAmount?x.amount/totalAmount*100:0])];let csv="\uFEFF"+lines.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="analyse_creanciers_guelma.csv";a.click();URL.revokeObjectURL(a.href)});
 $("exportAgencies").addEventListener("click",()=>{let lines=[["Code agence","Communes","Débiteurs","Créances","Montant DA","Part du portefeuille %"],...agencyAggregates.map(x=>[x.code,x.communes,x.clients.size,x.claims,x.amount,totalAmount?x.amount/totalAmount*100:0])];let csv="\uFEFF"+lines.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='analyse_creances_par_agence.csv';a.click();URL.revokeObjectURL(a.href)});
 $("demo").addEventListener("click",()=>{records=[];if(mappingRows.length)buildMapping();else mapCodes.clear();let demo=[["24901","2401",1800000,32],["24403","2403",920000,17],["24418","2418",640000,12],["24725","2425",1200000,21],["24722","2422",510000,9],["24410","2410",370000,7]];demo.forEach((x,i)=>{mapCodes.set(x[0],x[1]);records.push({client:"D"+i,ref:x[0]+"0000000000",amount:x[2],claims:x[3]})});refresh();$("status").textContent="Aperçu fictif chargé — ne correspond pas aux données réelles."});
 drawMap();
